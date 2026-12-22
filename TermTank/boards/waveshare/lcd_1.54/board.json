@@ -1,0 +1,7 @@
+{
+  "slug": "lcd_1.54",
+  "name": "ESP32-S3-Touch-LCD-1.54",
+  "vendor": "Waveshare",
+  "support": "Official",
+  "flash_mb": 16
+}

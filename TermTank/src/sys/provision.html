@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080c10">
+<title data-en="TermTank Wi-Fi Setup">TermTank 手机配网</title>
+<style>
+:root{color-scheme:dark;--bg:#080c10;--panel:#101820;--line:#24343e;--fg:#e8eef0;--soft:#a9bcc2;--muted:#78929b;--mint:#00f5d4;--yellow:#f4bf5f;--red:#ff8580;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit}
+button:disabled{cursor:default;opacity:.45}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line)}
+header,.content{max-width:500px;margin:auto}
+.brand{color:var(--mint);font:700 16px var(--mono);white-space:nowrap}
+.host{font:12px var(--mono);color:var(--soft);white-space:nowrap}
+.host::before,.dot::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;border-radius:50%;background:var(--mint);vertical-align:2px}
+.host.off::before,.dot::before{background:var(--yellow)}
+.content{padding:16px 14px 28px}
+.flow{display:grid;gap:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.success{border-color:var(--mint)}
+h1{font-size:21px;line-height:1.35;margin:0}
+p{margin:6px 0 0;color:var(--soft)}
+.help{font-size:13px;padding:0 4px;color:var(--muted)}
+.list-title,.hint{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--soft);font-size:13px}
+.list-title{padding:0 3px}
+#rows{display:grid;gap:7px;max-height:min(42vh,294px);overflow:auto;overscroll-behavior:contain}
+.row,.ghost,.primary{width:100%;min-height:46px;border-radius:10px;border:1px solid var(--line);background:transparent}
+.row{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 11px;background:var(--panel)}
+.row:hover,.ghost:hover{border-color:var(--mint)}
+.row strong,.network-name{flex:1;overflow-wrap:anywhere;font:700 15px var(--mono)}
+.network-name{font-size:19px}
+.row small{color:var(--muted);white-space:nowrap}
+.bars{display:inline-flex;align-items:end;gap:2px;width:21px;height:15px;flex:none}
+.bars i{width:4px;height:var(--bar);border-radius:1px;background:#32454e}
+.bars i.on{background:var(--mint)}
+.link{background:none;border:0;color:var(--mint);padding:3px 0;min-height:34px;text-align:left}
+.chev{color:var(--mint)}
+.primary{background:var(--mint);color:#021714;font-weight:750;border-color:var(--mint)}
+.ghost{background:var(--panel);color:var(--soft)}
+label{display:block;color:var(--soft);font-size:14px;margin-bottom:5px}
+.field{display:flex;align-items:center;border:1px solid var(--line);background:#0a1219;border-radius:8px}
+.field:focus-within{border-color:var(--mint)}
+.field.bad{border-color:var(--red)}
+.field input{width:100%;min-width:0;border:0;background:transparent;color:var(--fg);padding:11px 10px;font:16px var(--mono)}
+.field input:focus-visible{outline:none}
+.field button{padding:8px 11px;margin-right:2px;flex:none}
+.form-head{display:flex;align-items:center;gap:10px}
+.error{color:var(--red);font-size:14px;margin:7px 0 0}
+.steps{padding:0;margin:4px 0 0;display:grid;gap:14px;list-style:none;color:var(--muted)}
+.steps li{display:flex;gap:10px;align-items:center}
+.steps i,.check{display:grid;place-items:center;flex:none;border-radius:50%;width:25px;height:25px;background:#233542;font:700 14px var(--mono)}
+.steps .done,.steps .now{color:var(--fg)}
+.steps .done i,.steps .now i,.check{color:#04191a;background:var(--mint)}
+.steps small{display:block;color:var(--soft)}
+progress{width:100%;height:7px;border:0;appearance:none}
+progress::-webkit-progress-bar{background:var(--line);border-radius:4px}
+progress::-webkit-progress-value{background:var(--mint);border-radius:4px}
+progress::-moz-progress-bar{background:var(--mint);border-radius:4px}
+.banner{display:flex;align-items:start;gap:10px;border:1px solid #684d24;border-radius:10px;background:#201b12;padding:12px;font-size:14px}
+.banner strong,.banner>span{color:var(--yellow)}
+#offline{margin-bottom:12px}
+#views.disconnected{opacity:.42;pointer-events:none}
+.address{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#081419;border:1px solid #21554f;border-radius:8px;padding:9px 12px;font-family:var(--mono)}
+.address b,.address small{display:block;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
+.address small{color:var(--soft)}
+.result{display:flex;gap:10px;align-items:center}
+.check{width:40px;height:40px;font-size:21px}
+.countdown{text-align:center;color:var(--soft);font-size:13px}
+@media(max-width:340px){.content{padding-inline:10px}.panel{padding:13px}.brand{font-size:14px}.host{font-size:10px}}
+#page-language { padding: 6px 10px; min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: 14px system-ui; cursor: pointer; }
+header { flex-wrap: wrap; }
+.host { order: 1; width: 100%; }
+</style>
+<header>
+  <span class="brand">&gt;&lt;((°&gt; TermTank</span>
+  <span class="host" id="host" data-en="Tank hotspot">鱼缸热点</span>
+  <button id="page-language" type="button" aria-label="网页语言" data-aria-en="Page language">English</button>
+</header>
+<main class="content">
+  <aside class="banner" id="offline" role="status" hidden><span aria-hidden="true">⚠</span><div><strong data-en="Disconnected from the hotspot">和鱼缸的热点断开了</strong><p data-en="On your tank, open System › Wi-Fi › Phone setup and scan the QR code again.">在鱼缸上打开「系统 › 网络 › 手机配网」，用相机再扫一次屏幕上的二维码。</p></div></aside>
+  <div id="views">
+    <section class="flow" id="networks">
+      <div class="panel"><h1 data-en="Connect your tank to Wi-Fi">给鱼缸连上 Wi-Fi</h1><p data-en="Choose a network and enter its password. TermTank only supports 2.4 GHz, so 5 GHz networks won't appear here.">选家里的网络并输入密码。鱼缸只支持 2.4 GHz，5 GHz 网络不会出现在这里。</p></div>
+      <div class="list-title"><span id="list-title" data-en="Nearby networks · 2.4 GHz only">附近网络 · 仅 2.4 GHz</span><button class="link" id="refresh" type="button" data-en="↻ Refresh">↻ 刷新</button></div>
+      <div id="rows"></div>
+      <p class="error" id="list-error" role="alert" hidden></p>
+      <button class="ghost" id="manual" type="button" data-en="Enter a network name ›">手动输入网络名 ›</button>
+    </section>
+
+    <section class="flow" id="credential" hidden>
+      <form class="panel flow" id="credentials">
+        <button class="link back" type="button" data-en="‹ Choose another network">‹ 换一个网络</button>
+        <div class="form-head" id="chosen"><span class="bars" aria-hidden="true"></span><span class="network-name"></span><small data-en="Secured">加密</small></div>
+        <div id="manual-name" hidden><label for="ssid" data-en="Network name">网络名</label><div class="field"><input id="ssid" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+        <div><label for="password" data-en="Wi-Fi password">Wi-Fi 密码</label><div class="field" id="password-field"><input type="password" id="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="link" id="reveal" type="button" aria-controls="password" aria-pressed="false" data-en="Show">显示</button></div><p class="error" id="form-error" role="alert" hidden></p></div>
+        <div class="hint"><span id="password-hint" data-en="At least 8 bytes">至少 8 位</span><span id="password-count" data-en="0 bytes">0 位</span></div>
+        <button class="primary" id="connect" type="submit" disabled data-en="Connect">连接</button>
+      </form>
+      <p class="help" data-en="Your password goes directly to the tank over its hotspot. Once connected, the tank saves it to reconnect automatically.">密码只通过鱼缸的热点发给鱼缸。连上后保存在鱼缸里，以后开机自动连接。</p>
+    </section>
+
+    <section class="flow" id="connecting" hidden>
+      <div class="panel flow">
+        <div><h1 id="connecting-title" data-en="Connecting">正在连接</h1><p data-en="You can also follow along on your tank's screen.">鱼缸屏幕上也会显示进度。</p></div>
+        <ol class="steps">
+          <li class="done"><i>✓</i><span data-en="Wi-Fi details sent">已发送给鱼缸</span></li>
+          <li class="now" id="router-step"><i>2</i><span><span data-en="Connecting to the router…">鱼缸正在连接路由器…</span><small data-en="Up to 30 seconds">最多 30 秒</small></span></li>
+          <li id="address-step"><i>3</i><span data-en="Getting an IP address">获取地址</span></li>
+        </ol>
+        <progress id="progress" value="0" max="30" aria-label="连接进度" data-aria-en="Connection progress"></progress>
+      </div>
+      <aside class="banner"><span aria-hidden="true">⚠</span><div><strong data-en="You may briefly lose connection">热点可能会断开几秒</strong><p data-en="Keep this page open while the tank switches channels. Your phone should reconnect automatically.">鱼缸切换信道时手机可能短暂掉线，页面会自动恢复。请保留这个页面。</p></div></aside>
+      <button class="ghost" id="cancel" type="button" data-en="Cancel">取消</button>
+    </section>
+
+    <section class="flow" id="connected" hidden>
+      <div class="panel success flow">
+        <div class="result"><span class="check" aria-hidden="true">✓</span><div><h1 data-en="Your tank is online">鱼缸已联网</h1><p id="connected-ssid"></p></div></div>
+        <div class="address"><div><b id="host-address">termtank.local</b><small id="ip-address"></small></div><button class="link" id="copy" type="button" data-en="Copy">复制</button></div>
+        <div><strong data-en="Next steps">接下来</strong><p><span data-en="1. Reconnect your phone to">1　手机连回</span> <span id="next-ssid"></span><span data-en=".">。</span></p><p data-en="2. Open termtank.local in your browser and enter the pairing code shown on the tank.">2　在浏览器打开 termtank.local，输入鱼缸上的配对码。</p></div>
+      </div>
+      <button class="primary" id="finish" type="button" data-en="Finish and close hotspot">完成，关闭热点</button>
+      <div class="countdown dot" id="finish-time" aria-live="off"></div>
+    </section>
+  </div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const pageKey = 'termtank.provision.language';
+let preferred;
+try { preferred = localStorage.getItem(pageKey); } catch {}
+const english = (location.hash === '#en' || location.hash === '#zh') ? location.hash === '#en'
+  : preferred ? preferred === 'en' : !navigator.language.toLowerCase().startsWith('zh');
+const tr = (zh, en) => english ? en : zh;
+document.documentElement.lang = tr('zh-CN', 'en');
+if (english) {
+  for (const root of [document, ...Array.from(document.querySelectorAll('template'), t => t.content)]) {
+    for (const item of root.querySelectorAll('[data-en]')) item.textContent = item.dataset.en;
+    for (const item of root.querySelectorAll('[data-aria-en]')) item.setAttribute('aria-label', item.dataset.ariaEn);
+  }
+}
+$('page-language').textContent = tr('English', '简体中文');
+$('page-language').onclick = () => {
+  const next = tr('en', 'zh');
+  try { localStorage.setItem(pageKey, next); } catch {}
+  location.hash = next;
+  location.reload();
+};
+const errors = {
+  idle: "No connection attempt is in progress.",
+  closed: "The hotspot has closed.",
+  credentials: "Enter the network name and password.",
+  starting: "The hotspot is starting up.",
+  busy: "Wait for setup to finish.",
+  offline: "Connect to Wi-Fi first.",
+  unknown: "Unknown request.",
+  ssid: "Network names must be 1 to 32 bytes.",
+  password: "Enter 8 to 63 bytes, or leave blank for an open network.",
+};
+const screens = ['networks','credential','connecting','connected'];
+const encode = new TextEncoder();
+let screen = 'networks';
+let selected = null;
+let manual = false;
+let busy = false;
+let scanning = false;
+let failedSince = null;
+let failedTarget = '';
+let failedReason = '';
+let finishRequested = false;
+let renderedHotspot = '';
+let lastStatus = '';
+let networksLoaded = false;
+let disconnected = false;
+
+function show(next) {
+  screen = next;
+  for (const id of screens) $(id).hidden = id !== screen;
+}
+function message(node, text) {
+  node.textContent = text;
+  node.hidden = !text;
+}
+async function api(path, method = 'GET', body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch('/api/prov/' + path, {
+      method, cache:'no-store', signal:controller.signal,
+      headers:body ? {'Content-Type':'application/json'} : undefined,
+      body:body ? JSON.stringify(body) : undefined
+    });
+    const json = await response.json();
+    if (!response.ok) throw new Error((english ? errors[json.code] : json.error) || tr('无法联系鱼缸', "Can't reach the tank."));
+    return json;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function bars(node, count) {
+  node.replaceChildren();
+  for (let i = 0; i < 4; i++) {
+    const bar = document.createElement('i');
+    bar.style.setProperty('--bar', (5 + i * 3) + 'px');
+    bar.classList.toggle('on', i < count);
+    node.append(bar);
+  }
+}
+function networkList(result) {
+  scanning = result.scanning;
+  $('refresh').disabled = scanning;
+  const entries = result.networks;
+  $('list-title').textContent = scanning ? tr('正在扫描 · 仅 2.4 GHz', "Scanning · 2.4 GHz only") : tr('附近网络 · ', "Nearby networks · ") + entries.length + tr(' · 仅 2.4 GHz', " · 2.4 GHz only");
+  $('rows').replaceChildren();
+  for (const ap of entries) {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'row';
+    const signal = document.createElement('span');
+    signal.className = 'bars';
+    signal.setAttribute('aria-label', tr('信号 ', "Signal ") + ap.signal + tr(' 格', "/4"));
+    bars(signal, ap.signal);
+    const name = document.createElement('strong');
+    name.textContent = ap.ssid;
+    const security = document.createElement('small');
+    security.textContent = ap.protected ? tr('加密', "Secured") : tr('开放', "Open");
+    const arrow = document.createElement('span');
+    arrow.className = 'chev';
+    arrow.textContent = '›';
+    arrow.setAttribute('aria-hidden','true');
+    row.append(signal, name, security, arrow);
+    row.addEventListener('click', () => {
+      if (disconnected || busy) return;
+      message($('list-error'), '');
+      if (ap.protected) {
+        credentials(ap);
+      } else {
+        selected = ap;
+        submit(ap.ssid, '');
+      }
+    });
+    $('rows').append(row);
+  }
+  if (!scanning && !entries.length) {
+    const empty = document.createElement('p');
+    empty.textContent = tr('附近没有找到 2.4 GHz 网络，可刷新或手动输入。', "No 2.4 GHz networks found. Refresh or enter a network name.");
+    $('rows').append(empty);
+  }
+}
+function validate() {
+  const name = manual ? $('ssid').value : selected?.ssid || '';
+  const passwordBytes = encode.encode($('password').value).length;
+  const nameBytes = encode.encode(name).length;
+  $('password-count').textContent = passwordBytes + tr(' 字节', passwordBytes === 1 ? ' byte' : ' bytes');
+  $('connect').disabled = busy || disconnected || nameBytes < 1 || nameBytes > 32 ||
+    (manual && passwordBytes === 0 ? false : passwordBytes < 8 || passwordBytes > 63);
+}
+function credentials(ap, messageText = '', retain = false) {
+  manual = !ap;
+  selected = ap;
+  $('manual-name').hidden = !manual;
+  $('chosen').hidden = manual;
+  if (ap) {
+    $('chosen').querySelector('.network-name').textContent = ap.ssid;
+    bars($('chosen').querySelector('.bars'), ap.signal || 0);
+  }
+  if (!retain) {
+    $('ssid').value = '';
+    $('password').value = '';
+  }
+  $('password').type = 'password';
+  $('reveal').textContent = tr('显示', "Show");
+  $('reveal').setAttribute('aria-pressed', 'false');
+  $('password-hint').textContent = manual ? tr('开放网络可留空', "Leave blank for an open network") : tr('至少 8 位', "At least 8 bytes");
+  $('password-field').classList.toggle('bad', !!messageText);
+  message($('form-error'), messageText);
+  $('connect').textContent = messageText ? tr('重新连接', "Try again") : tr('连接', "Connect");
+  show('credential');
+  validate();
+}
+async function submit(name, password) {
+  if (busy || disconnected) return;
+  busy = true;
+  failedTarget = failedReason = '';
+  validate();
+  try {
+    await api('connect', 'POST', {ssid:name,password});
+    $('connecting-title').textContent = tr('正在连接 ', "Connecting to ") + name;
+    $('progress').value = 0;
+    show('connecting');
+  } catch (error) {
+    message(screen === 'credential' ? $('form-error') : $('list-error'), error.message);
+  } finally {
+    busy = false;
+    validate();
+  }
+}
+function failed(status) {
+  if (failedTarget === status.ssid && failedReason === status.reason) return;
+  failedTarget = status.ssid;
+  failedReason = status.reason;
+  if (status.reason === 'not_found') {
+    show('networks');
+    message($('list-error'), tr('鱼缸找不到 ', "Can't find ") + status.ssid + tr('。请确认路由器开启 2.4 GHz，并把鱼缸移近路由器。', ". Enable 2.4 GHz on your router and move the tank closer."));
+    return;
+  }
+  const currentName = manual ? $('ssid').value : selected?.ssid;
+  const retain = currentName === status.ssid;
+  const text = status.reason === 'password' ? tr('密码错误，鱼缸没能连上这个网络', "Incorrect password. Check it and try again.") :
+    tr(status.message, { timeout: 'Connection timed out.', save: "Couldn't save this network." }[status.reason] || 'Connection failed.');
+  credentials(manual && retain ? null : {ssid:status.ssid, signal:selected?.signal}, text, retain);
+}
+function sync(status) {
+  renderedHotspot = status.hotspot;
+  if (status.state === 'connected') {
+    $('connected-ssid').textContent = $('next-ssid').textContent = status.ssid;
+    $('ip-address').textContent = status.ip ? tr('或 ', "or ") + status.ip : '';
+    $('finish-time').textContent = status.remaining + tr(' 秒后热点自动关闭', "s until the hotspot closes");
+    $('password').value = '';
+    show('connected');
+  } else if (status.state === 'connecting') {
+    $('connecting-title').textContent = tr('正在连接 ', "Connecting to ") + status.ssid;
+    $('progress').value = status.elapsed;
+    $('router-step').className = status.associated ? 'done' : 'now';
+    $('router-step').querySelector('i').textContent = status.associated ? '✓' : '2';
+    $('address-step').className = status.associated ? 'now' : '';
+    show('connecting');
+  } else if (status.state === 'failed') {
+    failed(status);
+  } else if (status.state === 'joined' || status.state === 'waiting') {
+    if (lastStatus === 'connecting' || lastStatus === 'connected' || screen === 'connecting') show('networks');
+  }
+  lastStatus = status.state;
+}
+function connectionLost(lost) {
+  disconnected = lost;
+  $('offline').hidden = !lost;
+  $('views').classList.toggle('disconnected', lost);
+  $('views').inert = lost;
+  $('host').classList.toggle('off', lost);
+  $('host').textContent = lost ? tr('热点已断开', "Disconnected") : (renderedHotspot ? tr('热点 ', "Hotspot ") + renderedHotspot : tr('鱼缸热点', "Tank hotspot"));
+  validate();
+}
+async function poll() {
+  const started = Date.now();
+  let next = 1000;
+  try {
+    const status = await api('status');
+    if (status.state === 'closing' || status.state === 'idle') throw new Error(tr('热点已关闭', "Hotspot closed"));
+    failedSince = null;
+    sync(status);
+    connectionLost(false);
+    if (screen === 'networks' && (!networksLoaded || scanning)) {
+      try {
+        networkList(await api('networks'));
+        networksLoaded = true;
+      } catch {
+        networksLoaded = false;
+      }
+    }
+  } catch {
+    if (failedSince === null) failedSince = started;
+    if (Date.now() - failedSince >= 30000) connectionLost(true);
+    next = 2000;
+  } finally {
+    setTimeout(poll, next);
+  }
+}
+
+$('manual').addEventListener('click', () => credentials(null));
+document.querySelector('.back').addEventListener('click', () => {
+  $('password').value = '';
+  message($('list-error'), '');
+  show('networks');
+});
+$('credentials').addEventListener('input', validate);
+$('credentials').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!$('connect').disabled) submit(manual ? $('ssid').value : selected.ssid, $('password').value);
+});
+$('reveal').addEventListener('click', () => {
+  const visible = $('password').type === 'password';
+  $('password').type = visible ? 'text' : 'password';
+  $('reveal').setAttribute('aria-pressed', String(visible));
+  $('reveal').textContent = visible ? tr('隐藏', "Hide") : tr('显示', "Show");
+});
+$('refresh').addEventListener('click', async () => {
+  $('refresh').disabled = true;
+  try {
+    await api('scan', 'POST');
+    scanning = true;
+    message($('list-error'), '');
+  } catch (error) {
+    message($('list-error'), error.message);
+    $('refresh').disabled = false;
+  }
+});
+$('cancel').addEventListener('click', async () => {
+  $('cancel').disabled = true;
+  try {
+    await api('finish?cancel=1', 'POST');
+    $('password').value = '';
+    show('networks');
+  } catch {}
+  finally { $('cancel').disabled = false; }
+});
+$('copy').addEventListener('click', () => {
+  const target = $('host-address');
+  const text = document.createElement('textarea');
+  text.value = target.textContent;
+  text.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  text.readOnly = true;
+  document.body.append(text);
+  text.select();
+  text.setSelectionRange(0, text.value.length);
+  let copied = false;
+  try { copied = document.execCommand('copy'); } catch {} finally { text.remove(); }
+  if (copied) {
+    $('copy').textContent = tr('已复制', "Copied");
+  } else {
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+});
+$('finish').addEventListener('click', async () => {
+  if (finishRequested) return;
+  finishRequested = true;
+  $('finish').disabled = true;
+  try {
+    await api('finish', 'POST');
+    $('finish-time').textContent = tr('热点正在关闭', "Closing hotspot");
+  } catch {
+    finishRequested = false;
+    $('finish').disabled = false;
+  }
+});
+poll();
+</script>
+</html>

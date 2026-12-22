@@ -1,0 +1,12 @@
+# 本地私有规则示例。复制为 .doclint.local.toml 后填入真实值。
+# .doclint.local.toml 已加入 .gitignore，不会提交；本地手动检查和提交钩子都会加载此文件。
+
+[[rule]]
+id = "private"
+message = "包含本机私有信息"
+scan_code = true
+phrases = [
+    "your-windows-username",
+    "your-hostname",
+    "192.168.1.",
+]

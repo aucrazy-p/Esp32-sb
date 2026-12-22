@@ -1,0 +1,86 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+    paths: &watched
+      - "src/**"
+      - "components/**"
+      - "boards/**"
+      - "include/**"
+      - "sim/**"
+      - "tests/**"
+      - "scripts/**"
+      - "LICENSE"
+      - "CMakeLists.txt"
+      - "config/**"
+      - ".github/workflows/tests.yml"
+  pull_request:
+    paths: *watched
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Web console HTTP and browser
+        run: python3 tests/test_web_console.py --browser
+      - name: Check board abstraction
+        run: python3 tests/check_board_abstraction.py
+      - name: Board feature policy
+        run: python3 tests/test_features.py
+      - name: Firmware and host renderer parity
+        run: python3 tests/test_render_parity.py
+      - name: Menu replay and control geometry
+        run: python3 tests/test_menu.py --stress-rounds 2 --geometry
+      - name: RGB565 frame baseline
+        run: >-
+          python3 tests/frame_baseline.py --hashes-only
+          --expected tests/fixtures/frame_hashes.json
+          --output sim/build/verification/ci-rgb565
+      - name: Random-path crash fuzzing (ASan + UBSan)
+        run: python3 tests/crash_fuzz.py --asan --seeds 16 --actions 1500 --jobs 4 --timeout 600
+
+  board-matrix:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.registry.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get firmware targets
+        id: registry
+        run: |
+          matrix=$(python3 scripts/board_registry.py)
+          printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
+
+  firmware:
+    needs: board-matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    container: espressif/idf:v6.1
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.board-matrix.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          dir="${{ matrix.root }}/${{ matrix.board }}"
+          idf.py -B "$dir" -DTT_BOARD=${{ matrix.board }} ${{ matrix.flags }} -DSDKCONFIG="$dir/sdkconfig" build
+      - name: Main task stack margin
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh" > /dev/null
+          python tests/check_menu_stack.py --build-root ${{ matrix.root }} --board ${{ matrix.board }}

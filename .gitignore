@@ -1,0 +1,19 @@
+# WorkBuddy 本地数据
+.workbuddy/
+
+# TermTank 构建产物（可由源码重建）
+TermTank/build/
+TermTank/build_*/
+TermTank/sdkconfig
+TermTank/sdkconfig.old
+TermTank/sim/build/
+TermTank/managed_components/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 便携烧录包：大体积二进制工具与压缩包不入库，仅保留脚本与说明
+flash-kit.zip
+flash-kit/*.exe
+flash-kit/flash_download_tool/

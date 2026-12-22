@@ -1,0 +1,15 @@
+{
+  "slug": "amoled_2.16",
+  "name": "ESP32-S3-Touch-AMOLED-2.16",
+  "vendor": "Waveshare",
+  "support": "Official",
+  "flash_mb": 16,
+  "ci_stress": true,
+  "source_options": {
+    "board.cpp": "-O3",
+    "core/ecosystem.cpp": "-O3",
+    "render/aquarium.cpp": "-O3",
+    "render/canvas_rgb565.cpp": "-O3;-DTT_FAST_POLYLINE",
+    "render/creatures.cpp": "-O3"
+  }
+}

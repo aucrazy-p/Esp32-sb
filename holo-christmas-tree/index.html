@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全息圣诞树 · 网页烧录</title>
+<style>
+:root{color-scheme:dark;font:16px/1.65 "DM Sans",system-ui,sans-serif;color:#e5eee9;background:#081613}
+*{box-sizing:border-box}body{margin:0}main{max-width:850px;margin:0 auto;padding:clamp(24px,8vw,90px) 22px}
+article{display:grid;grid-template-columns:minmax(180px,240px) 1fr;gap:clamp(24px,5vw,56px);align-items:center}
+img{width:100%;height:auto;border:1px solid #345548;border-radius:12px;image-rendering:pixelated}h1{margin:0;font-size:clamp(30px,5vw,48px);letter-spacing:-.04em}h2{font-size:20px;margin:0 0 12px}.version,small{color:#a7c8b9}p{margin:9px 0}section{margin:34px 0;padding:24px 0;border-top:1px solid #345548}label{display:block;margin:14px 0;cursor:pointer}input{accent-color:#b2eccd}
+button{background:#a6edc3;color:#0b2219;padding:11px 24px;border-radius:7px;border:0;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.45;cursor:default}progress{accent-color:#ace7c1;width:100%;display:block;margin:12px 0}progress[hidden]{display:none}p[role=status]{color:#e6d9ac}details{margin-top:14px}summary{cursor:pointer}code{color:#c6e3d6}
+@media(max-width:590px){article{grid-template-columns:1fr;gap:18px}img{max-width:200px}}
+</style></head><body><main>
+<article><img src="scene.png" width="240" height="240" alt="发光的翡翠绿粒子树与金色螺旋，圣诞老人坐在雪地里的雪橇上"><div><small class="version">ESP32-S3 · V2.17 · 180° 版</small><h1>全息圣诞树</h1><p>将 USB 接口朝后摆放，圣诞树正对你。</p><p>轻敲板子，礼物和散雪从敲击区域落下。倾斜板子，滑动雪橇接礼物；来回摇晃，唤起一阵暴风雪。</p></div></article>
+<p><a style="color:#a6edc3" href="music/">接了功放和喇叭？打开 V2.21 音乐版烧录页 →</a></p>
+<section><h2>烧录到同款方屏板</h2><p>适用于 1.3 英寸 240 × 240 ST7789 方屏、QMI8658、16 MB 闪存和 8 MB OPI PSRAM。请核对下面的引脚。</p>
+<details><summary>查看适配引脚</summary><p>屏幕 SCLK 40、MOSI 41、CS 39、DC 38、RST 42，背光 GPIO 20 高电平点亮。QMI8658 使用 SDA 47、SCL 48。</p></details>
+<p>在电脑的 Chrome 或 Edge 中打开本页，用 USB 数据线连接板子，关闭占用串口的软件。</p>
+<label><input type="checkbox" id="consent"> 我的板子配置相符，我已备份需要保留的内容，并同意覆盖板上程序和分区表。</label>
+<button type="button" id="install" disabled>选择设备并烧录</button><progress id="progress" max="100" value="0" hidden></progress><p role="status" id="status">正在加载烧录工具…</p>
+<noscript>请启用 JavaScript 以使用网页烧录。</noscript></section>
+</main><script type="module" src="install.js"></script></body></html>

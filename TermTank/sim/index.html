@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TermTank C++ 固件本地模拟器</title>
+  <style>
+    :root {
+      --bg: #080c12;
+      --panel: #101622;
+      --panel-2: #0c111b;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #8b9bb4;
+      --cyan: #00f5d4;
+      --amber: #ffd166;
+      --pink: #ff5d8f;
+      --green: #38e54d;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 30% 0%, rgba(0, 245, 212, 0.06), transparent 45%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.015) 1px, transparent 1px),
+        var(--bg);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Inter", sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(12, 17, 27, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 245, 212, 0.35);
+      background: rgba(0, 245, 212, 0.08);
+      color: var(--cyan);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 700 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font: 600 10px ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--cyan);
+      background: rgba(0, 245, 212, 0.1);
+      border: 1px solid rgba(0, 245, 212, 0.28);
+      border-radius: 99px;
+      padding: 2px 8px;
+    }
+
+    .sub {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: #090d14;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      background: #161f2f;
+      border: 1px solid #263348;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+
+    button:hover {
+      background: #1d293d;
+      border-color: #364966;
+    }
+
+    .segmented button {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .segmented button.active {
+      background: #1a2436;
+      border-color: #31425d;
+      color: #fff;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+      display: inline-block;
+      background: #00f5d4;
+    }
+
+    .dot.round { border-radius: 99px; background: #c77dff; }
+    .dot.wide { width: 11px; height: 5px; background: #38e54d; }
+
+    button.primary {
+      background: rgba(0, 245, 212, 0.14);
+      border-color: rgba(0, 245, 212, 0.4);
+      color: #b8fff4;
+    }
+
+    button.primary:hover {
+      background: rgba(0, 245, 212, 0.24);
+    }
+
+    button.active-toggle {
+      background: rgba(0, 245, 212, 0.18);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+
+    .stage-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 580px;
+    }
+
+    .stage-header {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 14px;
+      font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+
+    .telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .telemetry strong { color: #f8fafc; }
+    .telemetry .pts { color: var(--amber); }
+    .telemetry .weed { color: var(--green); }
+    .telemetry .fps { color: var(--cyan); }
+
+    .stage-body {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 8px;
+    }
+
+    .bezel {
+      position: relative;
+      background: linear-gradient(145deg, #252b36 0%, #14181f 50%, #0b0d11 100%);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(255, 255, 255, 0.08),
+        inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      padding: 14px;
+      border-radius: 34px;
+      transition: border-radius 0.2s ease, padding 0.2s ease;
+    }
+
+    .bezel.round {
+      border-radius: 50%;
+      padding: 16px;
+    }
+
+    .bezel.wide {
+      border-radius: 22px;
+      padding: 12px 16px;
+    }
+
+    .bezel.prism {
+      box-shadow:
+        0 24px 65px rgba(0, 245, 212, 0.18),
+        0 0 0 1px rgba(0, 245, 212, 0.35);
+    }
+
+    .screen-wrap {
+      position: relative;
+      overflow: hidden;
+      background: #000;
+      border-radius: 20px;
+      touch-action: none;
+    }
+
+    .bezel.round .screen-wrap { border-radius: 50%; }
+    .bezel.wide .screen-wrap { border-radius: 10px; }
+
+    #fb {
+      display: block;
+      image-rendering: pixelated;
+      cursor: crosshair;
+      background: #000;
+    }
+
+    #overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .silkscreen {
+      margin-top: 12px;
+      font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #64748b;
+      letter-spacing: 0.06em;
+      text-align: center;
+    }
+
+    .phys-caption {
+      margin-top: 6px;
+      font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--cyan);
+      opacity: 0.85;
+    }
+
+    aside {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 0 10px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-grid .full { grid-column: 1 / -1; }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .row:last-child { margin-bottom: 0; }
+
+    #tt-form { margin-top: 8px; }
+
+    #tt-line {
+      min-width: 0;
+      flex: 1;
+      user-select: text;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: var(--text);
+      font: 12px ui-monospace, monospace;
+    }
+
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+    }
+
+    .touch-readout {
+      font: 500 11px ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .touch-readout strong { color: var(--text); }
+
+    footer {
+      border-top: 1px solid var(--border);
+      background: rgba(10, 14, 22, 0.92);
+      padding: 8px 16px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">C++</div>
+      <div>
+        <h1>TermTank 固件本地模拟器 <span class="badge">LIVE RGB565 FRAMEBUFFER</span></h1>
+        <p class="sub">直接编译运行 src/core + src/render + src/ui 实机 C++20 代码 · 支持 1:1 真实物理尺寸与手指热区实测</p>
+      </div>
+    </div>
+
+    <div class="segmented" id="board-tabs"></div>
+
+    <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+      <div class="segmented" id="scale-tabs">
+        <button data-scale="physical">1:1 物理尺寸</button>
+        <button data-scale="1x" class="active">1× 像素</button>
+        <button data-scale="1.5x">1.5× 放大</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card stage-card">
+      <div class="stage-header">
+        <span id="board-label">正在读取板型</span>
+        <div class="telemetry">
+          <span>FPS: <strong id="t-fps" class="fps">--</strong></span>
+          <span>鱼: <strong id="t-fish">--</strong></span>
+          <span>点数: <strong id="t-pts" class="pts">0</strong></span>
+          <span>水草: <strong id="t-weed" class="weed">0%</strong></span>
+          <span>亮度: <strong id="t-bri">65%</strong></span>
+        </div>
+      </div>
+
+      <div class="stage-body">
+        <div id="bezel" class="bezel">
+          <div class="screen-wrap" id="screen-wrap">
+            <canvas id="fb"></canvas>
+            <canvas id="overlay"></canvas>
+          </div>
+        </div>
+        <div class="silkscreen" id="silkscreen"></div>
+        <div class="phys-caption" id="phys-caption"></div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="card">
+        <div class="section-title"><span>实机尺寸与手感标尺</span><span>ERGONOMICS</span></div>
+        <div class="row">
+          <span>9mm 手指触点模拟圈</span>
+          <button id="btn-finger" class="active-toggle">开启</button>
+        </div>
+        <div class="row">
+          <span>显示底部唤出热区</span>
+          <button id="btn-hotzone" class="active-toggle">开启</button>
+        </div>
+        <div class="slider-wrap">
+          <span>显示器 CSS PPI</span>
+          <input id="ppi-slider" type="range" min="80" max="170" value="127" />
+          <span id="ppi-val">127</span>
+        </div>
+        <div style="display:flex; gap:6px; margin-top:8px;">
+          <button data-ppi="127" style="flex:1; font-size:11px; padding:4px;">MacBook (127)</button>
+          <button data-ppi="110" style="flex:1; font-size:11px; padding:4px;">27" 4K (110)</button>
+          <button data-ppi="96" style="flex:1; font-size:11px; padding:4px;">普通屏 (96)</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>快捷调试 (直通 C++ 固件)</span><span>QA</span></div>
+        <div class="btn-grid">
+          <button class="primary full" id="act-menu">开/关触控菜单</button>
+          <button class="primary full" id="act-scene">切换场景: 鱼缸 ↔ 圣诞树</button>
+          <button id="act-clock">桌面时钟: 关</button>
+          <button id="act-prism">分光棱镜: 关</button>
+          <button id="act-imu-tap">敲棱镜顶面</button>
+          <button id="act-points">点数 +50</button>
+          <button id="act-grow">长满水草 (65%)</button>
+          <button id="act-hour">触发整点潜艇</button>
+          <button id="act-ff">快进 5 分钟</button>
+          <button id="act-battery" hidden>切换菜单电量</button>
+          <button id="act-reset">重置冷启动</button>
+        </div>
+        <form class="row" id="tt-form">
+          <input id="tt-line" type="text" aria-label="TT 串口指令" placeholder="TT:STATE busy 0.85" spellcheck="false" autocomplete="off" />
+          <button type="submit">发送</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><span>实时触摸状态</span><span>TOUCH</span></div>
+        <div class="touch-readout" id="touch-readout">
+          坐标: <strong id="tr-pos">--</strong><br/>
+          按住: <strong id="tr-hold">0 ms</strong> · 状态: <strong id="tr-state">IDLE</strong><br/>
+          单击抬手即投喂 · 260 ms 内双击敲玻璃 · 点击底条、从底条上滑 24 px 或长按 500 ms 打开菜单 · 菜单内左右滑动翻页、下滑关闭 · 划过水草修剪
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <span>当前直接运行仓库 C++20 固件渲染与手势代码，零 mock 画面。</span>
+  </footer>
+
+  <script>
+    (async () => {
+      const response = await fetch('/api/boards');
+      if (!response.ok) throw new Error('Simulator board list unavailable');
+      const boards = (await response.json()).map(board => ({
+        ...board,
+        cls: board.shape === 1 ? 'round' : board.layout === 2 ? 'wide' : '',
+      }));
+
+      const rgb565Lut = new Uint32Array(65536);
+      for (let v = 0; v < 65536; v++) {
+        const r = ((v >> 11) & 31) * 255 / 31 | 0;
+        const g = ((v >> 5) & 63) * 255 / 63 | 0;
+        const b = (v & 31) * 255 / 31 | 0;
+        rgb565Lut[v] = (255 << 24) | (b << 16) | (g << 8) | r;
+      }
+
+      const fb = document.getElementById('fb');
+      const ctx = fb.getContext('2d', { alpha: false });
+      const overlay = document.getElementById('overlay');
+      const octx = overlay.getContext('2d');
+      const bezel = document.getElementById('bezel');
+
+
+      const elBoardLabel = document.getElementById('board-label');
+      const elSilkscreen = document.getElementById('silkscreen');
+      const elTFps = document.getElementById('t-fps');
+      const elTFish = document.getElementById('t-fish');
+      const elTPts = document.getElementById('t-pts');
+      const elTWeed = document.getElementById('t-weed');
+      const elTBri = document.getElementById('t-bri');
+      const elActClock = document.getElementById('act-clock');
+      const elActPrism = document.getElementById('act-prism');
+      const elActMenu = document.getElementById('act-menu');
+      const elTrPos = document.getElementById('tr-pos');
+      const elTrHold = document.getElementById('tr-hold');
+      const elTrState = document.getElementById('tr-state');
+
+      let boardIdx = 0;
+      let scaleMode = '1x';
+      let monitorPpi = 127;
+      let showFinger = true;
+      let showHotzone = true;
+      let meta = null;
+      let prevMetaKey = '';
+      let imgData = ctx.createImageData(fb.width, fb.height);
+      let imgU32 = new Uint32Array(imgData.data.buffer);
+      let cachedRect = null;
+      let overlayDirty = true;
+      let readoutDirty = true;
+      let lastReadoutAt = 0;
+      let command;
+      const touchSamples = [];
+      const clientId = crypto.randomUUID();
+
+      const pointer = {
+        inside: false,
+        pressed: false,
+        x: 0,
+        y: 0,
+        downAt: 0,
+        id: null,
+      };
+
+      function refreshRect() {
+        cachedRect = fb.getBoundingClientRect();
+      }
+
+      window.addEventListener('resize', () => { cachedRect = null; }, { passive: true });
+      window.addEventListener('scroll', () => { cachedRect = null; }, { passive: true });
+
+      function applyScale() {
+        const b = boards[boardIdx];
+        let cssW = b.width;
+        let cssH = b.height;
+        if (scaleMode === 'physical') {
+          cssW = Math.round((b.width_mm / 25.4) * monitorPpi);
+          cssH = Math.round((b.height_mm / 25.4) * monitorPpi);
+        } else if (scaleMode === '1.5x') {
+          cssW = Math.round(b.width * 1.5);
+          cssH = Math.round(b.height * 1.5);
+        }
+        fb.style.width = `${cssW}px`;
+        fb.style.height = `${cssH}px`;
+        fb.style.imageRendering = scaleMode === 'physical' ? 'auto' : 'pixelated';
+        overlay.style.width = `${cssW}px`;
+        overlay.style.height = `${cssH}px`;
+        cachedRect = null;
+        overlayDirty = true;
+        const ppiBoard = Math.round(b.width / (b.width_mm / 25.4));
+        document.getElementById('phys-caption').textContent =
+          `物理尺寸 ${b.width_mm}×${b.height_mm} mm (${ppiBoard} PPI) · 当前显示 ${cssW}×${cssH} CSS px`;
+      }
+
+      function renderFrame(newMeta, buffer) {
+        const boardChanged = boardIdx !== newMeta.board_type;
+        meta = newMeta;
+        boardIdx = meta.board_type;
+        const b = boards[boardIdx];
+        const resized = fb.width !== meta.width || fb.height !== meta.height;
+        if (resized) {
+          fb.width = meta.width;
+          fb.height = meta.height;
+          overlay.width = meta.width;
+          overlay.height = meta.height;
+          imgData = ctx.createImageData(meta.width, meta.height);
+          imgU32 = new Uint32Array(imgData.data.buffer);
+        }
+        if (boardChanged || resized) applyScale();
+        const src = new Uint16Array(buffer);
+        const len = Math.min(src.length, imgU32.length);
+        for (let i = 0; i < len; i++) {
+          imgU32[i] = rgb565Lut[src[i]];
+        }
+        ctx.putImageData(imgData, 0, 0);
+
+        const metaKey = `${meta.board_type}|${meta.fish_count}|${meta.points}|${meta.weed_count}|${meta.weed_max_pct}|${meta.brightness}|${meta.menu_open}|${meta.prism_enabled}|${meta.clock_enabled}`;
+        if (metaKey !== prevMetaKey) {
+          prevMetaKey = metaKey;
+          overlayDirty = true;
+          bezel.className = `bezel ${b.cls} ${meta.prism_enabled ? 'prism' : ''}`;
+          elBoardLabel.textContent = `${b.name} · ${meta.width}×${meta.height}`;
+          elSilkscreen.textContent = `${b.vendor.toUpperCase()} · ${b.name.toUpperCase()} (C++ FIRMWARE)`;
+          elTFish.textContent = `${meta.fish_count}/${meta.fish_cap}`;
+          elTPts.textContent = `${meta.points} o`;
+          elTWeed.textContent = `${meta.weed_max_pct}% (${meta.weed_count}株)`;
+          elTBri.textContent = `${meta.brightness}%`;
+
+          elActClock.textContent = `桌面时钟: ${meta.clock_enabled ? '开' : '关'}`;
+          elActClock.classList.toggle('active-toggle', !!meta.clock_enabled);
+          elActPrism.textContent = `分光棱镜: ${meta.prism_enabled ? '开' : '关'}`;
+          elActPrism.classList.toggle('active-toggle', !!meta.prism_enabled);
+          document.getElementById('act-battery').hidden = !b.battery_supported || !meta.menu_open;
+          elActMenu.textContent = meta.menu_open ? '关闭触控菜单' : '打开触控菜单';
+          document.querySelectorAll('#board-tabs button').forEach(btn => {
+            btn.classList.toggle('active', Number(btn.dataset.board) === boardIdx);
+          });
+        }
+      }
+
+      function drawOverlay() {
+        overlayDirty = false;
+        octx.clearRect(0, 0, overlay.width, overlay.height);
+        if (!meta) return;
+        const b = boards[meta.board_type];
+
+        if (showHotzone && !meta.menu_open && !meta.prism_enabled) {
+          octx.save();
+          octx.strokeStyle = 'rgba(0, 245, 212, 0.55)';
+          octx.fillStyle = 'rgba(0, 245, 212, 0.09)';
+          octx.lineWidth = 1;
+          octx.setLineDash([4, 3]);
+          octx.fillRect(meta.hot_x, meta.hot_y, meta.hot_w, meta.hot_h);
+          octx.strokeRect(meta.hot_x + 0.5, meta.hot_y + 0.5, meta.hot_w - 1, meta.hot_h - 1);
+          octx.restore();
+        }
+
+        if (showFinger && pointer.inside) {
+          const fingerRadiusPx = (4.5 / b.width_mm) * meta.width;
+          octx.save();
+          octx.beginPath();
+          octx.arc(pointer.x, pointer.y, fingerRadiusPx, 0, Math.PI * 2);
+          octx.fillStyle = pointer.pressed ? 'rgba(255, 93, 143, 0.24)' : 'rgba(255, 209, 102, 0.12)';
+          octx.strokeStyle = pointer.pressed ? 'rgba(255, 93, 143, 0.85)' : 'rgba(255, 209, 102, 0.65)';
+          octx.lineWidth = 1.5;
+          octx.fill();
+          octx.stroke();
+          octx.beginPath();
+          octx.arc(pointer.x, pointer.y, 2, 0, Math.PI * 2);
+          octx.fillStyle = '#fff';
+          octx.fill();
+          octx.restore();
+        }
+      }
+
+      function updateTouchReadout(now) {
+        readoutDirty = false;
+        lastReadoutAt = now;
+        const holdMs = pointer.pressed ? Math.round(now - pointer.downAt) : 0;
+        const status = pointer.pressed ? 'DOWN' : (pointer.inside ? 'HOVER' : 'IDLE');
+        elTrPos.textContent = pointer.inside ? `${pointer.x}, ${pointer.y}` : '--';
+        elTrHold.textContent = `${holdMs} ms`;
+        elTrState.textContent = status;
+      }
+
+      function mapPointer(e) {
+        if (!cachedRect) refreshRect();
+        const rect = cachedRect;
+        const x = Math.max(0, Math.min(fb.width - 1, Math.round(((e.clientX - rect.left) / rect.width) * fb.width)));
+        const y = Math.max(0, Math.min(fb.height - 1, Math.round(((e.clientY - rect.top) / rect.height) * fb.height)));
+        if (x !== pointer.x || y !== pointer.y) {
+          pointer.x = x;
+          pointer.y = y;
+          overlayDirty = true;
+          readoutDirty = true;
+        }
+      }
+
+      function queueTouch(pressed, motion = false) {
+        const sample = { pressed, x: pointer.x, y: pointer.y, motion };
+        if (motion && touchSamples.at(-1)?.motion) {
+          touchSamples[touchSamples.length - 1] = sample;
+        } else {
+          touchSamples.push(sample);
+        }
+      }
+
+      fb.addEventListener('pointerenter', e => {
+        refreshRect();
+        pointer.inside = true;
+        mapPointer(e);
+        overlayDirty = true;
+        readoutDirty = true;
+      });
+
+      fb.addEventListener('pointerleave', () => {
+        if (!pointer.pressed) {
+          pointer.inside = false;
+          overlayDirty = true;
+          readoutDirty = true;
+        }
+      });
+
+      fb.addEventListener('pointerdown', e => {
+        if (!e.isPrimary || e.button !== 0 || pointer.pressed) return;
+        refreshRect();
+        pointer.inside = true;
+        pointer.pressed = true;
+        pointer.id = e.pointerId;
+        pointer.downAt = performance.now();
+        mapPointer(e);
+        queueTouch(1);
+        fb.setPointerCapture(e.pointerId);
+        overlayDirty = true;
+        readoutDirty = true;
+      });
+
+      fb.addEventListener('pointermove', e => {
+        if (!e.isPrimary || (pointer.pressed && pointer.id !== e.pointerId)) return;
+        mapPointer(e);
+        if (pointer.pressed) queueTouch(1, true);
+      }, { passive: true });
+
+      const releasePointer = e => {
+        if (!pointer.pressed || pointer.id !== e.pointerId) return;
+        mapPointer(e);
+        pointer.pressed = false;
+        pointer.id = null;
+        queueTouch(e.type === 'pointercancel' ? 2 : 0);
+        overlayDirty = true;
+        readoutDirty = true;
+      };
+      fb.addEventListener('pointerup', releasePointer);
+      fb.addEventListener('pointercancel', releasePointer);
+
+      async function postBinary(url, body) {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Sim-Client': clientId },
+          body: JSON.stringify(body),
+        });
+        const newMeta = JSON.parse(res.headers.get('X-Sim-Meta'));
+        const buf = await res.arrayBuffer();
+        renderFrame(newMeta, buf);
+      }
+
+      const boardTabs = document.getElementById('board-tabs');
+      for (const board of boards) {
+        const button = document.createElement('button');
+        button.dataset.board = board.index;
+        button.dataset.slug = board.slug;
+        button.classList.toggle('active', board.index === boardIdx);
+        const dot = document.createElement('span');
+        dot.className = board.cls ? `dot ${board.cls}` : 'dot';
+        button.append(dot, board.label);
+        button.onclick = () => {
+          touchSamples.length = 0;
+          pointer.pressed = false;
+          pointer.id = null;
+          command = { url: '/api/board', body: { board: board.index } };
+        };
+        boardTabs.append(button);
+      }
+
+      document.querySelectorAll('#scale-tabs button').forEach(btn => {
+        btn.onclick = () => {
+          scaleMode = btn.dataset.scale;
+          document.querySelectorAll('#scale-tabs button').forEach(b => b.classList.toggle('active', b === btn));
+          applyScale();
+        };
+      });
+
+      const ppiSlider = document.getElementById('ppi-slider');
+      const setPpi = val => {
+        monitorPpi = Number(val);
+        ppiSlider.value = monitorPpi;
+        document.getElementById('ppi-val').textContent = monitorPpi;
+        applyScale();
+      };
+      ppiSlider.oninput = e => setPpi(e.target.value);
+      document.querySelectorAll('[data-ppi]').forEach(btn => {
+        btn.onclick = () => {
+          setPpi(btn.dataset.ppi);
+          scaleMode = 'physical';
+          document.querySelectorAll('#scale-tabs button').forEach(b =>
+            b.classList.toggle('active', b.dataset.scale === 'physical')
+          );
+          applyScale();
+        };
+      });
+
+      document.getElementById('btn-finger').onclick = e => {
+        showFinger = !showFinger;
+        e.target.textContent = showFinger ? '开启' : '关闭';
+        e.target.classList.toggle('active-toggle', showFinger);
+        overlayDirty = true;
+      };
+
+      document.getElementById('btn-hotzone').onclick = e => {
+        showHotzone = !showHotzone;
+        e.target.textContent = showHotzone ? '开启' : '关闭';
+        e.target.classList.toggle('active-toggle', showHotzone);
+        overlayDirty = true;
+      };
+
+      document.getElementById('tt-form').onsubmit = e => {
+        e.preventDefault();
+        command = { url: '/api/tt', body: { line: document.getElementById('tt-line').value } };
+      };
+
+      const actionMap = {
+        'act-menu': 'menu',
+        'act-scene': 'scene',
+        'act-battery': 'battery',
+        'act-clock': 'clock',
+        'act-prism': 'prism',
+        'act-imu-tap': 'imu_tap',
+        'act-points': 'points',
+        'act-grow': 'grow_weeds',
+        'act-hour': 'hour',
+        'act-ff': 'ff',
+        'act-reset': 'reset',
+      };
+      Object.entries(actionMap).forEach(([id, act]) => {
+        document.getElementById(id).onclick = () => {
+          command = { url: '/api/action', body: { action: act } };
+        };
+      });
+
+      function uiLoop(now) {
+        if (overlayDirty) {
+          drawOverlay();
+        }
+        if ((readoutDirty || pointer.pressed) && now - lastReadoutAt >= 80) {
+          updateTouchReadout(now);
+        }
+        requestAnimationFrame(uiLoop);
+      }
+
+      let lastTick = performance.now();
+      let fpsFrames = 0;
+      let fpsStart = lastTick;
+
+      async function pumpSim() {
+        while (true) {
+          const started = performance.now();
+          const dtUs = Math.min(133000, Math.max(1000, Math.round((started - lastTick) * 1000)));
+          lastTick = started;
+          try {
+            if (command) {
+              const { url, body } = command;
+              command = null;
+              await postBinary(url, body);
+            } else {
+              const sample = touchSamples.shift() ?? { pressed: pointer.pressed ? 1 : 0, x: pointer.x, y: pointer.y };
+              await postBinary('/api/tick', { dt_us: dtUs, pressed: sample.pressed, x: sample.x, y: sample.y });
+            }
+            fpsFrames++;
+            const done = performance.now();
+            if (done - fpsStart >= 600) {
+              elTFps.textContent = Math.round((fpsFrames * 1000) / (done - fpsStart));
+              fpsFrames = 0;
+              fpsStart = done;
+            }
+            const wait = Math.max(1, 20 - (done - started));
+            await new Promise(r => setTimeout(r, wait));
+          } catch {
+            await new Promise(r => setTimeout(r, 120));
+          }
+        }
+      }
+
+      applyScale();
+      requestAnimationFrame(uiLoop);
+      const preferredBoard = boards.find(board => board.slug === 'lcd_1.54') || boards[0];
+      await postBinary('/api/board', { board: preferredBoard.index });
+      pumpSim();
+    })().catch(error => {
+      document.getElementById('board-label').textContent = '无法启动模拟器';
+      console.error(error);
+    });
+  </script>
+</body>
+</html>

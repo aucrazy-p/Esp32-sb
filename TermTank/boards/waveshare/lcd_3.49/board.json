@@ -1,0 +1,11 @@
+{
+  "slug": "lcd_3.49",
+  "name": "ESP32-S3-Touch-LCD-3.49 V2",
+  "vendor": "Waveshare",
+  "support": "Official",
+  "flash_mb": 16,
+  "source_options": {
+    "main.cpp": "-Os",
+    "sys/net_ntp.cpp": "-Os"
+  }
+}

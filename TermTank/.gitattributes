@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.bin binary
+*.elf binary
+*.zip binary
+*.dll binary
+*.so binary
+*.dylib binary
+*.exe binary

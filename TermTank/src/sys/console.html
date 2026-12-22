@@ -1,0 +1,1010 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="TermTank Console">TermTank 控制台</title>
+<style>
+:root {
+  color-scheme: dark;
+  --ink: #edf4f2;
+  --dim: #a0b4b6;
+  --accent: #00f5d4;
+  --gold: #ffd166;
+  --line: #2c3b3f;
+  --panel: #10181b;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  font: 16px "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  color: var(--ink);
+  background: #090e10;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { width: min(1100px, calc(100% - 40px)); margin: 0 auto; }
+header {
+  min-height: 128px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  padding: 36px 0 24px;
+  border-bottom: 1px solid var(--line);
+}
+h1 { margin: 0; font: 650 clamp(1.9rem, 5vw, 3rem) var(--mono); letter-spacing: -.07em; }
+h1 small { font: 600 .45em "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; letter-spacing: .02em; }
+h2 { font-size: 1.18rem; margin: 0 0 8px; }
+h3 { font-size: 1rem; margin: 0; }
+p { margin: 0; }
+.board { margin-top: 10px; color: var(--dim); font: .75rem var(--mono); overflow-wrap: anywhere; }
+.metrics { display: flex; flex-wrap: wrap; gap: 12px 23px; align-items: center; font: .9rem var(--mono); }
+#points { color: var(--gold); }
+#capacity { color: var(--accent); }
+main { margin: 24px 0 48px; }
+.console-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
+.console-aside { display: grid; gap: 16px; }
+nav { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+button, select, input { color: inherit; font: inherit; }
+button, select {
+  border: 1px solid var(--line);
+  background: #151f22;
+  border-radius: 5px;
+  min-height: 44px;
+  padding: 8px 14px;
+}
+button, select { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+button:disabled, select:disabled, input:disabled { opacity: .55; cursor: wait; }
+nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--dim); min-width: 85px; }
+nav [aria-pressed="true"] { color: var(--accent); border-bottom-color: var(--accent); }
+.panel { background: var(--panel); border: 1px solid var(--line); padding: 20px; border-radius: 8px; }
+.section-head { padding: 3px 0 20px; }
+.section-head p, .pairing p, .detail { color: var(--dim); font-size: .86rem; line-height: 1.6; }
+.primary { background: var(--accent); color: #091014; border-color: transparent; font-weight: 650; }
+.status-message { margin-top: 16px; color: var(--dim); line-height: 1.55; }
+.status-message:empty { display: none; }
+.status-message[data-error="true"] { color: #ffa6a5; }
+.inner { padding-top: 3px; padding-bottom: 3px; }
+.control-row, dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.control-row:last-child, dl div:last-child { border-bottom: 0; }
+.control-row h3 { font-weight: 550; }
+.control-row output { color: var(--accent); font: .9rem var(--mono); }
+.scale-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 13px 0; }
+.scale-row input { grid-column: 1 / -1; margin: 0; width: 100%; min-height: 34px; accent-color: var(--accent); }
+.led { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 84px; font: .75rem var(--mono); }
+.led::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #556466; }
+.led[aria-checked="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.led[aria-checked="true"]::before { background: var(--accent); box-shadow: 0 0 9px color-mix(in srgb, var(--accent), transparent 36%); }
+.theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.theme {
+  position: relative;
+  text-align: left;
+  min-height: 116px;
+  padding: 18px 14px 14px;
+  background: var(--panel);
+}
+.theme[aria-pressed="true"] { border-color: var(--accent); }
+.swatches { display: flex; gap: 4px; margin-bottom: 15px; }
+.swatches i { width: 18px; height: 4px; border-radius: 2px; background: var(--swatch); }
+.theme strong { display: block; margin-bottom: 4px; font-weight: 600; }
+.theme small { color: var(--dim); font: .72rem var(--mono); }
+.theme[aria-pressed="true"]::after { content: ""; position: absolute; top: 14px; right: 14px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+dl { margin: 0; font-size: .81rem; }
+dl div { min-height: 41px; }
+dt { color: var(--dim); }
+dd { margin: 0; font: .8rem var(--mono); text-align: right; overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  body { width: calc(100% - 32px); }
+  header { padding-top: 22px; min-height: 0; }
+  .console-grid { grid-template-columns: minmax(0, 1fr); }
+  main { margin-top: 14px; }
+}
+.specimens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.specimen { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.specimen-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 112px;
+  color: var(--species);
+  background: repeating-linear-gradient(transparent 0 3px, #091014 3px 4px),
+    color-mix(in srgb, var(--species) 9%, #091014);
+}
+.specimen-art::before, .specimen-art::after {
+  position: absolute;
+  content: "";
+  width: 12px;
+  height: 12px;
+  opacity: .45;
+}
+.specimen-art::before { left: 12px; top: 12px; border-top: 1px solid; border-left: 1px solid; }
+.specimen-art::after { right: 12px; bottom: 12px; border-bottom: 1px solid; border-right: 1px solid; }
+.specimen-art i {
+  width: min(176px, 100%);
+  aspect-ratio: 176 / 96;
+  background: url("data:image/png;base64,__SPECIMEN_SHEET__") no-repeat;
+  background-size: 1200% 400%;
+  background-position: calc(var(--index) * 100% / 11) calc(var(--theme, 0) * 100% / 3);
+  mix-blend-mode: screen;
+}
+.specimen-art[data-locked="true"] i { filter: grayscale(1) brightness(.75); }
+.specimen-art span { padding: 14px 6px 0; font: 1.45rem var(--mono); color: var(--gold); }
+.specimen-art output {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  padding: 3px 6px;
+  border: 1px solid color-mix(in srgb, currentColor 36%, transparent);
+  border-radius: 3px;
+  background: #0c1214;
+  font: .68rem var(--mono);
+}
+.specimen-info { padding: 13px 12px; }
+.specimen-info h3 { font-size: .94rem; }
+.specimen-detail { margin-top: 6px; color: var(--dim); font: .74rem var(--mono); min-height: 17px; }
+.specimen-detail [data-cost] { color: var(--gold); }
+.specimen-reason { margin: 6px 0 0; color: var(--dim); font-size: .73rem; min-height: 1.15rem; }
+.specimen-actions, .interactions { display: flex; flex-wrap: wrap; gap: 8px; }
+.specimen-actions { margin-top: 10px; }
+.specimen-actions button { flex: 1; min-width: 56px; padding: 6px 8px; font-size: .82rem; }
+.specimen-actions [data-add]:enabled { color: var(--accent); }
+.specimen-actions [data-unlock]:enabled { color: var(--gold); border-color: currentColor; }
+.specimen-info [data-hint] { margin-top: 6px; font-size: .8rem; line-height: 1.55; color: var(--dim); }
+button[data-unavailable="true"] { cursor: default; }
+.interactions button { min-width: 84px; }
+.biology-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+#message { margin: 0 0 14px; }
+#visibility-note { margin-bottom: 14px; }
+@media (max-width: 920px) {
+  .specimens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .specimens { grid-template-columns: minmax(0, 1fr); }
+}
+.preview { display: grid; gap: 12px; }
+#preview-toggle { margin-top: 6px; }
+#preview-state, #preview-mode { color: var(--dim); font: .76rem var(--mono); line-height: 1.65; }
+#preview-state[data-live="true"] { color: var(--accent); }
+#preview-screen { position: relative; aspect-ratio: 1; overflow: hidden; background: #020405; border-radius: 4px; }
+#preview-frame { position: absolute; display: block; image-rendering: pixelated; }
+@media (max-width: 680px) {
+  .console-aside { display: contents; }
+  .preview { grid-row: 1; grid-template-columns: 1fr minmax(0, 42%); align-items: center; padding: 12px 15px; }
+  #preview-screen { width: min(100%, 132px); justify-self: center; }
+}
+
+.brand-mark, .device-host { color: var(--accent); font-family: var(--mono); }
+.device-host { color: var(--dim); font-size: .75rem; white-space: nowrap; }
+.device-host::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: #4de670; }
+body[data-offline] .device-host::before { background: var(--gold); }
+body[data-view="pairing"] header { min-height: 64px; align-items: center; gap: 8px; padding: 0; border: 0; }
+body[data-view="pairing"] h1 { font-size: 1.24rem; color: var(--accent); letter-spacing: -.04em; }
+body[data-view="pairing"] h1 small { display: none; }
+body[data-view="pairing"] main { margin-top: 0; }
+.pairing { width: min(100%, 430px); margin: 0 auto; background: #121b23; }
+.pairing form { display: grid; gap: 13px; margin-top: 14px; }
+.pairing .primary { color: var(--accent); border-color: var(--accent); background: #103635; }
+#pair-start:not(.primary) { background: transparent; color: var(--ink); }
+.pair-digits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pair-digits input {
+  width: 100%;
+  min-height: 60px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #0b1218;
+  font: 600 1.7rem var(--mono);
+  text-align: center;
+}
+.pair-digits input:focus { outline-offset: 0; }
+.pair-digits[data-error] input { border-color: #ff6c98; color: #ff88a7; opacity: 1; }
+.pair-details { display: flex; justify-content: space-between; gap: 8px; font: .78rem var(--mono); }
+#pair-error:not(:empty) { color: #ff88a7; }
+#pair-revoked { margin-top: 9px; color: var(--gold); }
+.connection-banner {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 15px;
+  padding: 13px 16px;
+  border: 1px solid #80682f;
+  border-radius: 8px;
+  background: #292214;
+  color: var(--gold);
+}
+.connection-banner span { color: #d3bd8b; font-size: .83rem; line-height: 1.5; }
+#console[inert] { opacity: .4; pointer-events: none; }
+.wifi-summary { display: grid; justify-items: end; gap: 4px; min-width: 0; }
+.wifi-data { color: var(--dim); font: .8rem var(--mono); text-align: right; }
+#ssid { overflow-wrap: anywhere; text-align: right; }
+.signal-bars { display: inline-flex; align-items: end; gap: 2px; margin-left: 6px; }
+.signal-bars i { width: 3px; background: var(--line); border-radius: 1px; }
+.signal-bars i[data-lit] { background: var(--accent); }
+.signal-bars i:nth-child(1) { height: 4px; }
+.signal-bars i:nth-child(2) { height: 7px; }
+.signal-bars i:nth-child(3) { height: 10px; }
+.signal-bars i:nth-child(4) { height: 13px; }
+#page-language { padding: 6px 10px; min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: 14px system-ui; cursor: pointer; }
+body[data-view="pairing"] header { padding-block: 12px; }
+#display-settings select { max-width: 100%; }
+:lang(en) .control-row { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1><span class="brand-mark" aria-hidden="true">&gt;&lt;((&deg;&gt;</span> TermTank <small data-en="Console">控制台</small></h1>
+    <p class="board" id="board" hidden></p>
+  </div>
+  <span class="device-host">termtank.local</span>
+  <div class="metrics" id="metrics" hidden><span id="points"></span><span id="capacity"></span></div>
+  <button id="page-language" type="button" aria-label="网页语言" data-aria-en="Page language">English</button>
+</header>
+<main>
+  <section class="panel pairing" id="pairing" hidden>
+    <h2 id="pair-title" data-en="Pair with TermTank">与鱼缸配对</h2>
+    <p id="pair-hint" data-en="Get a four-digit code on your tank's screen. This browser will remember your tank.">点击后，鱼缸屏幕会显示 4 位配对码。配对后浏览器会记住鱼缸。</p>
+    <p id="pair-revoked" hidden data-en="Pair this browser again.">请重新配对。</p>
+    <form id="pair-form">
+      <div id="pair-digits" class="pair-digits" role="group" aria-label="鱼缸屏幕上的配对码" data-aria-en="Pairing code on your tank" hidden>
+        <input type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="配对码第 1 位" data-aria-en="First digit">
+        <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="配对码第 2 位" data-aria-en="Second digit">
+        <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="配对码第 3 位" data-aria-en="Third digit">
+        <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="配对码第 4 位" data-aria-en="Fourth digit">
+      </div>
+      <p id="pair-details" class="pair-details" hidden><span data-en="Enter all four digits to pair">输满 4 位自动配对</span><span id="pair-time"></span></p>
+      <p id="pair-error" class="status-message" role="alert"></p>
+      <button type="button" class="primary" id="pair-start" data-en="Get pairing code">获取配对码</button>
+    </form>
+  </section>
+  <div id="connection-banner" class="connection-banner" role="status" hidden>
+    <strong data-en="Connection lost. Reconnecting…">和鱼缸断开了，正在重连…</strong>
+    <span data-en="This page will reconnect when your tank is online and the web console is on.">鱼缸联网且网页控制台开启后，页面会自动恢复。</span>
+  </div>
+  <div class="console-grid" id="console" hidden>
+    <div>
+      <nav aria-label="控制台" data-aria-en="Console">
+        <button type="button" data-tab="biology" aria-controls="biology" aria-pressed="true" data-en="Tank">生物</button>
+        <button type="button" data-tab="scape" aria-controls="scape" aria-pressed="false" data-en="Decor">造景</button>
+        <button type="button" data-tab="system" aria-controls="system" aria-pressed="false" data-en="System">系统</button>
+      </nav>
+      <p class="status-message" id="message" role="status" aria-live="polite"></p>
+      <section id="biology">
+        <div class="section-head biology-head">
+          <h2 data-en="Collection">生物图鉴</h2>
+          <div class="interactions">
+            <button type="button" id="feed" class="primary" data-en="Feed">投喂</button>
+            <button type="button" id="tap" data-en="Tap glass">敲玻璃</button>
+          </div>
+        </div>
+        <p id="visibility-note" class="detail" hidden data-en="Close the menu on your device to unlock, add or release creatures.">请先在设备上回到鱼缸画面，再解锁、投放或放生。</p>
+        <div class="specimens" id="specimens"></div>
+        <template id="specimen-template">
+          <article class="specimen">
+            <div class="specimen-art" data-art>
+              <i data-sprite aria-hidden="true"></i>
+              <span data-unknown aria-hidden="true" hidden>?</span>
+              <output data-count></output>
+            </div>
+            <div class="specimen-info">
+              <h3 data-name></h3>
+              <p class="specimen-detail"><span data-halves></span> <span data-cost></span></p>
+              <p class="specimen-reason" data-reason></p>
+              <p data-hint hidden></p>
+              <div class="specimen-actions">
+                <button type="button" data-unlock hidden></button>
+                <button type="button" data-release data-en="− Release">− 放生</button>
+                <button type="button" data-add data-en="+ Add">+ 投放</button>
+              </div>
+            </div>
+          </article>
+        </template>
+      </section>
+      <section id="scape" hidden>
+        <div class="section-head">
+          <h2 data-en="Tank themes">鱼缸主题</h2>
+        </div>
+        <div class="theme-grid" id="themes"></div>
+      </section>
+      <section id="system" hidden>
+        <div class="section-head">
+          <h2 id="display-title" data-en="Display and prism">显示与投影</h2>
+          <p id="prism-hint" data-en="Prism mode has its own brightness setting. Flip and scale only apply in prism mode.">棱镜模式使用独立亮度，镜像和缩放只在棱镜模式下生效。</p>
+        </div>
+        <div class="panel inner" id="display-settings">
+          <div class="control-row">
+            <label for="language" data-en="Device language">设备语言</label>
+            <select id="language"><option value="0" lang="zh-CN">简体中文</option><option value="1" lang="en">English</option></select>
+          </div>
+          <div class="control-row">
+            <div>
+              <label for="utc_offset_minutes" data-en="Device time zone">设备时区</label>
+              <p class="detail" data-en="Fixed UTC offset. Adjust manually for daylight saving time.">固定偏移，夏令时需手动调整。</p>
+            </div>
+            <select id="utc_offset_minutes"></select>
+          </div>
+          <div class="control-row">
+            <label for="brightness" data-en="Brightness">亮度</label>
+            <select id="brightness"></select>
+          </div>
+          <div class="control-row">
+            <div>
+              <h3 id="night-label" data-en="Auto-dim at night">智能夜间模式</h3>
+              <p class="detail" id="night-status"></p>
+              <p class="detail" data-en="Once the clock is set, Auto and Prism brightness dim at 19:00 and 23:00, then return to normal at 07:00. The menu also dims after two minutes of inactivity.">校时后，自动亮度和棱镜亮度在 19 点、23 点逐步降低，早上 7 点恢复。菜单静置两分钟后也会调暗。</p>
+            </div>
+            <button type="button" class="led" id="smart_night" role="switch" aria-labelledby="night-label" aria-checked="false">OFF</button>
+          </div>
+          <div class="control-row">
+            <h3 id="clock-label" data-en="Clock">桌面时钟</h3>
+            <button type="button" class="led" id="clock_enabled" role="switch" aria-labelledby="clock-label" aria-checked="false">OFF</button>
+          </div>
+          <div class="control-row">
+            <h3 id="sonar-label" data-en="Sonar ring">声呐环</h3>
+            <button type="button" class="led" id="sonar_visible" role="switch" aria-labelledby="sonar-label" aria-checked="false">OFF</button>
+          </div>
+          <div class="control-row">
+            <h3 id="prism-label" data-en="Prism mode">棱镜模式</h3>
+            <button type="button" class="led" id="prism_enabled" role="switch" aria-labelledby="prism-label" aria-checked="false">OFF</button>
+          </div>
+          <div class="control-row">
+            <h3 id="mirror-h-label" data-en="Flip horizontally">水平镜像</h3>
+            <button type="button" class="led" id="prism_mirror_h" role="switch" aria-labelledby="mirror-h-label" aria-checked="false">OFF</button>
+          </div>
+          <div class="control-row">
+            <h3 id="mirror-v-label" data-en="Flip vertically">垂直镜像</h3>
+            <button type="button" class="led" id="prism_mirror_v" role="switch" aria-labelledby="mirror-v-label" aria-checked="false">OFF</button>
+          </div>
+          <div class="control-row scale-row">
+            <label for="prism_viewport_scale" data-en="Prism scale">棱镜视口缩放</label>
+            <output for="prism_viewport_scale" id="scale-value"></output>
+            <input id="prism_viewport_scale" type="range" min="70" max="100" step="5">
+          </div>
+          <div class="control-row" id="network-row" hidden>
+            <h3>Wi-Fi</h3>
+            <div class="wifi-summary">
+              <div><span id="ssid"></span><span class="signal-bars" id="wifi-signal"><i></i><i></i><i></i><i></i></span></div>
+              <span class="wifi-data" id="wifi-address"></span>
+              <span class="detail" data-en="Change Wi-Fi networks on the device.">切换网络请在设备上操作</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <aside class="console-aside">
+      <section class="panel preview" aria-labelledby="preview-title">
+        <div>
+          <h2 id="preview-title" data-en="Live view">实时画面</h2>
+          <button type="button" id="preview-toggle" aria-controls="preview-screen" aria-expanded="false" data-en="Start preview">开启预览</button>
+          <p id="preview-state" role="status" hidden data-en="Waiting for connection">等待连接</p>
+          <p id="preview-mode" hidden></p>
+        </div>
+        <div id="preview-screen" hidden>
+          <canvas id="preview-frame" width="240" height="240" role="img" aria-label="鱼缸实时画面" data-aria-en="Live view of the tank" hidden></canvas>
+        </div>
+      </section>
+      <section class="panel">
+        <h2 data-en="Device status">设备状态</h2>
+        <dl>
+          <div><dt data-en="Firmware">固件</dt><dd id="version"></dd></div>
+          <div><dt data-en="Frame rate">刷新率</dt><dd id="fps"></dd></div>
+          <div><dt data-en="Free heap">内部堆</dt><dd id="heap"></dd></div>
+          <div><dt>PSRAM</dt><dd id="psram"></dd></div>
+        </dl>
+      </section>
+    </aside>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const pageKey = 'termtank.console.language';
+let preferred;
+try { preferred = localStorage.getItem(pageKey); } catch {}
+const english = (location.hash === '#en' || location.hash === '#zh') ? location.hash === '#en'
+  : preferred ? preferred === 'en' : !navigator.language.toLowerCase().startsWith('zh');
+const tr = (zh, en) => english ? en : zh;
+document.documentElement.lang = tr('zh-CN', 'en');
+if (english) {
+  for (const root of [document, ...Array.from(document.querySelectorAll('template'), t => t.content)]) {
+    for (const item of root.querySelectorAll('[data-en]')) item.textContent = item.dataset.en;
+    for (const item of root.querySelectorAll('[data-aria-en]')) item.setAttribute('aria-label', item.dataset.ariaEn);
+  }
+}
+$('page-language').textContent = tr('English', '简体中文');
+$('page-language').onclick = () => {
+  const next = tr('en', 'zh');
+  try { localStorage.setItem(pageKey, next); } catch {}
+  location.hash = next;
+  location.reload();
+};
+const errors = {
+  unavailable: "The console is unavailable.",
+  pair_required: "Pair your browser first.",
+  too_long: "Request too long.",
+  starting: "TermTank is starting up.",
+  invalid_pair: "Invalid pairing request.",
+  not_found: "Species not found.",
+  invalid_confirmation: "Invalid confirmation.",
+  invalid_setting: "Invalid setting.",
+  unknown_request: "Unknown request.",
+  unsupported: "This device doesn't support that setting.",
+  busy: "TermTank is busy. Try again.",
+  expired: "Request expired. Try again.",
+  timeout: "The device didn't respond in time.",
+  invalid_code: "Pairing failed. Get a new code and try again.",
+  save_failed: "Couldn't save this pairing.",
+  menu_open: "Close the menu on your device first.",
+  secret: "This species unlocks as you play.",
+  points: "Not enough points.",
+  confirm_release: "Release this creature?",
+  locked: "Unlock this species first.",
+  full: "Your tank is full.",
+  space: "Not enough room in your tank.",
+};
+const tokenKey = 'termtank.console.token';
+const themes = [
+  ['赛博霓虹', 'Cyber Neon', ['#00F5D4', '#4CC9F0', '#C77DFF', '#FF5D8F', '#FFD166']],
+  ['极客终端', 'Terminal', ['#39FF14', '#00E676', '#A7FF83', '#76FF03', '#CCFF90']],
+  ['深海静谧', 'Deep Ocean', ['#48CAE4', '#90E0EF', '#9D4EDD', '#64DFDF', '#CAF0F8']],
+  ['琥珀微光', 'Amber Retro', ['#FFB703', '#FB8500', '#FFD670', '#E85D04', '#FFEAA7']],
+];
+const switches = ['smart_night', 'clock_enabled', 'sonar_visible', 'prism_enabled', 'prism_mirror_h', 'prism_mirror_v'];
+const brightness = $('brightness');
+const scale = $('prism_viewport_scale');
+let token = localStorage.getItem(tokenKey) || '';
+let challenge = '';
+const pairInputs = [...$('pair-digits').querySelectorAll('input')];
+let pairTimer = 0;
+let connected = false;
+let settings;
+let revision = 0;
+let busy = false;
+let draggingScale = false;
+
+const previewToggle = $('preview-toggle');
+const previewScreen = $('preview-screen');
+const frame = $('preview-frame');
+const frameSize = 240;
+const painter = frame.getContext('2d', { alpha: false });
+const pixels = painter.createImageData(frameSize, frameSize);
+let stream;
+let retryPreview = 0;
+
+function previewStatus(text, live = false) {
+  const state = $('preview-state');
+  if (state.textContent !== text) state.textContent = text;
+  state.dataset.live = live;
+  frame.hidden = !live;
+}
+
+function frameMeta(text) {
+  try {
+    const meta = JSON.parse(text);
+    const { seq, display, viewport, mirror } = meta;
+    if (!Number.isSafeInteger(seq) || !Array.isArray(display) || display.length !== 2 ||
+        !display.every(value => Number.isInteger(value) && value > 0) ||
+        !Array.isArray(viewport) || viewport.length !== 4 ||
+        !viewport.every(value => Number.isInteger(value) && value >= 0) ||
+        viewport[2] === 0 || viewport[3] === 0 || viewport[0] + viewport[2] > display[0] ||
+        viewport[1] + viewport[3] > display[1] || !Array.isArray(mirror) ||
+        mirror.length !== 2 || !mirror.every(value => typeof value === 'boolean')) return undefined;
+    return meta;
+  } catch {
+    return undefined;
+  }
+}
+
+function decodePreview(buffer) {
+  const words = new DataView(buffer);
+  const output = new Uint16Array(frameSize * frameSize);
+  let read = 0;
+  let written = 0;
+  while (read + 2 <= buffer.byteLength) {
+    const token = words.getUint16(read, true);
+    read += 2;
+    const count = (token & 0x7fff) + 1;
+    if (written + count > output.length) return undefined;
+    if (token & 0x8000) {
+      if (read + 2 > buffer.byteLength) return undefined;
+      output.fill(words.getUint16(read, true), written, written + count);
+      read += 2;
+    } else {
+      if (read + count * 2 > buffer.byteLength) return undefined;
+      for (let i = 0; i < count; i++) output[written + i] = words.getUint16(read + i * 2, true);
+      read += count * 2;
+    }
+    written += count;
+  }
+  return written === output.length && read === buffer.byteLength ? output : undefined;
+}
+
+function paintPreview(image, meta) {
+  for (let i = 0; i < image.length; i++) {
+    const pixel = image[i];
+    const r = pixel >> 11;
+    const g = (pixel >> 5) & 63;
+    const b = pixel & 31;
+    pixels.data[i * 4] = (r << 3) | (r >> 2);
+    pixels.data[i * 4 + 1] = (g << 2) | (g >> 4);
+    pixels.data[i * 4 + 2] = (b << 3) | (b >> 2);
+    pixels.data[i * 4 + 3] = 255;
+  }
+  painter.putImageData(pixels, 0, 0);
+  const [width, height] = meta.display;
+  const [x, y, viewWidth, viewHeight] = meta.viewport;
+  previewScreen.style.aspectRatio = width + ' / ' + height;
+  frame.style.left = x * 100 / width + '%';
+  frame.style.top = y * 100 / height + '%';
+  frame.style.width = viewWidth * 100 / width + '%';
+  frame.style.height = viewHeight * 100 / height + '%';
+  frame.style.transform = 'scale(' + (meta.mirror[0] ? -1 : 1) + ', ' + (meta.mirror[1] ? -1 : 1) + ')';
+  frame.dataset.sequence = meta.seq;
+  previewStatus(tr('实时推送', "Live"), true);
+}
+
+function stopPreview() {
+  clearTimeout(retryPreview);
+  retryPreview = 0;
+  const socket = stream;
+  stream = undefined;
+  if (socket) socket.close();
+  previewStatus(tr('等待连接', "Waiting for connection"));
+}
+
+function refreshPreview() {
+  if (previewScreen.hidden || !token || !settings || !connected || document.hidden) {
+    stopPreview();
+    return;
+  }
+  if (stream || retryPreview) return;
+  const endpoint = new URL('./api/preview', location.href);
+  endpoint.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const socket = new WebSocket(endpoint, ['termtank', 'bearer.' + token]);
+  socket.binaryType = 'arraybuffer';
+  let meta;
+  stream = socket;
+  previewStatus(tr('等待画面', "Waiting for video"));
+  socket.onmessage = event => {
+    if (socket !== stream) return;
+    if (typeof event.data === 'string') {
+      meta = frameMeta(event.data);
+      return;
+    }
+    const image = meta && decodePreview(event.data);
+    if (image) paintPreview(image, meta);
+    meta = undefined;
+  };
+  socket.onclose = () => {
+    if (socket !== stream) return;
+    stream = undefined;
+    previewStatus(tr('正在重连', "Reconnecting"));
+    retryPreview = setTimeout(() => {
+      retryPreview = 0;
+      refreshPreview();
+    }, 1500);
+  };
+}
+
+previewToggle.addEventListener('click', () => {
+  const enabled = previewScreen.hidden;
+  previewScreen.hidden = !enabled;
+  previewToggle.setAttribute('aria-expanded', enabled);
+  previewToggle.textContent = enabled ? tr('关闭预览', "Stop preview") : tr('开启预览', "Start preview");
+  $('preview-state').hidden = !enabled;
+  $('preview-mode').hidden = !enabled || !settings?.prism_enabled;
+  refreshPreview();
+});
+
+document.addEventListener('visibilitychange', refreshPreview);
+addEventListener('pagehide', stopPreview);
+addEventListener('pageshow', refreshPreview);
+
+for (const [index, [name, label, colors]] of themes.entries()) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'theme';
+  button.dataset.theme = index;
+  button.setAttribute('aria-pressed', 'false');
+  button.innerHTML = `<span class="swatches" aria-hidden="true">${colors.map(color =>
+    `<i style="--swatch:${color}"></i>`).join('')}</span><strong>${tr(name, label)}</strong>${english ? "" : "<small>" + label + "</small>"}`;
+  button.onclick = () => changeSettings({ theme: index });
+  $('themes').append(button);
+}
+
+for (const tab of document.querySelectorAll('[data-tab]')) {
+  tab.onclick = () => {
+    for (const item of document.querySelectorAll('[data-tab]')) {
+      const selected = item === tab;
+      item.setAttribute('aria-pressed', selected);
+      $(item.dataset.tab).hidden = !selected;
+    }
+  };
+}
+
+function color565(value) {
+  const r = (value >>> 11) & 31;
+  const g = (value >>> 5) & 63;
+  const b = value & 31;
+  return `rgb(${r << 3 | r >> 2}, ${g << 2 | g >> 4}, ${b << 3 | b >> 2})`;
+}
+
+const twoDigits = value => String(value).padStart(2, '0');
+
+function showStatus(state) {
+  $('board').textContent = state.board;
+  $('version').textContent = state.version;
+  $('fps').textContent = `${state.fps.toFixed(1)} FPS`;
+  const minutes = state.local_minutes;
+  const time = minutes == null ? tr('待校时', "Time not set") : `${tr('设备时间', 'Device time')} ${twoDigits(Math.floor(minutes / 60))}:${twoDigits(minutes % 60)}`;
+  $('night-status').textContent = state.brightness_pct == null ? time : `${time} · ${tr('当前亮度', 'Brightness')} ${state.brightness_pct}%`;
+  $('heap').textContent = state.simulated ? '—' : `${state.heap_free} B`;
+  $('psram').textContent = state.simulated ? '—' : `${state.psram_free} B`;
+  $('points').textContent = `✦ ${state.points}`;
+  $('capacity').textContent = `${tr('缸容', 'Capacity')} ${state.capacity_used / 2} / ${state.capacity_halves / 2}`;
+  $('ssid').textContent = state.ssid || '';
+  $('network-row').hidden = !state.ssid;
+  $('wifi-address').textContent = state.ip || '';
+  $('wifi-signal').setAttribute('aria-label', tr('信号 ', "Signal ") + state.signal_bars + tr(' 格，', "/4, ") + state.rssi + ' dBm');
+  [...$('wifi-signal').children].forEach((bar, index) => bar.toggleAttribute('data-lit', index < state.signal_bars));
+  document.documentElement.style.setProperty('--accent', color565(state.palette[0]));
+  document.documentElement.style.setProperty('--gold', color565(state.palette[4]));
+}
+
+const zone = $('utc_offset_minutes');
+for (let minutes = -720; minutes <= 840; minutes += 15) {
+  const hours = twoDigits(Math.floor(Math.abs(minutes) / 60));
+  const fraction = twoDigits(Math.abs(minutes) % 60);
+  zone.add(new Option(`UTC${minutes < 0 ? '-' : '+'}${hours}:${fraction}`, minutes));
+}
+for (const input of [zone, $('language')]) {
+  input.onchange = () => changeSettings({ [input.id]: Number(input.value) });
+}
+
+function showSettings() {
+  zone.value = settings.utc_offset_minutes;
+  $('language').value = settings.language;
+  $('specimens').style.setProperty('--theme', settings.theme);
+  for (const button of document.querySelectorAll('[data-theme]')) {
+    button.setAttribute('aria-pressed', Number(button.dataset.theme) === settings.theme);
+  }
+  for (const key of switches) {
+    const control = $(key);
+    const enabled = Boolean(settings[key]);
+    control.closest('.control-row').hidden = !Object.hasOwn(settings, key);
+    control.setAttribute('aria-checked', enabled);
+    control.textContent = enabled ? 'ON' : 'OFF';
+  }
+  const key = settings.prism_enabled ? 'prism_brightness_level' : 'brightness_level';
+  const adjustable = Object.hasOwn(settings, key);
+  brightness.closest('.control-row').hidden = !adjustable;
+  if (adjustable) {
+    if (brightness.dataset.setting !== key) {
+      const labels = settings.prism_enabled ? [tr('低', "Low"), tr('中', "Medium"), tr('高', "High")] : [tr('低', "Low"), tr('中', "Medium"), tr('高', "High"), tr('自动', "Auto")];
+      brightness.replaceChildren(...labels.map((label, index) => new Option(label, index)));
+      brightness.dataset.setting = key;
+    }
+    brightness.value = settings[key];
+  }
+  const prism = Object.hasOwn(settings, 'prism_enabled');
+  $('display-title').textContent = prism ? tr('显示与投影', "Display and prism") : tr('显示', "Display");
+  $('prism-hint').hidden = !prism || !Object.hasOwn(settings, 'prism_brightness_level');
+  scale.closest('.control-row').hidden = !prism;
+  $('preview-mode').hidden = previewScreen.hidden || !settings.prism_enabled;
+  if (!prism) return;
+  if (!draggingScale) scale.value = settings.prism_viewport_scale;
+  $('scale-value').value = `${settings.prism_viewport_scale}%`;
+  const optics = [settings.prism_viewport_scale + '%'];
+  if (settings.prism_mirror_h) optics.push(tr('水平镜像', "Flip horizontally"));
+  if (settings.prism_mirror_v) optics.push(tr('垂直镜像', "Flip vertically"));
+  $('preview-mode').textContent = optics.join(' · ');
+}
+
+async function api(path, body) {
+  const headers = token ? { Authorization: 'Bearer ' + token } : {};
+  const options = { headers, cache: 'no-store', signal: AbortSignal.timeout(4500) };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    options.method = 'POST';
+    options.body = JSON.stringify(body);
+  }
+  const response = await fetch('./api/' + path, options);
+  if (!response.ok) {
+    const problem = await response.json().catch(() => ({}));
+    throw Object.assign(new Error((english ? errors[problem.code] : problem.error) || tr('请求失败，请重试。', "Request failed. Try again.")), { status: response.status, confirm: problem.confirm === true });
+  }
+  return response.json();
+}
+
+function setMessage(id, text = '', error = false) {
+  $(id).textContent = text;
+  $(id).dataset.error = error;
+}
+
+
+function pairError(message) {
+  clearInterval(pairTimer);
+  challenge = '';
+  $('pair-details').hidden = true;
+  if (!$('pair-digits').hidden) {
+    $('pair-digits').setAttribute('data-error', '');
+  }
+  for (const input of pairInputs) input.disabled = true;
+  $('pair-start').classList.add('primary');
+  $('pair-start').textContent = tr('重新获取配对码', "Get a new code");
+  setMessage('pair-error', message, true);
+}
+
+function showPairing(revoked = false) {
+  stopPreview();
+  clearInterval(pairTimer);
+  challenge = '';
+  document.body.dataset.view = 'pairing';
+  for (const id of ['pair-digits', 'pair-details', 'board', 'metrics', 'console']) $(id).hidden = true;
+  $('pair-title').textContent = tr('与鱼缸配对', "Pair with TermTank");
+  $('pair-hint').textContent = tr('点击后，鱼缸屏幕会显示 4 位配对码。配对后浏览器会记住鱼缸。', "Get a four-digit code on your tank's screen. This browser will remember your tank.");
+  $('pair-revoked').hidden = !revoked;
+  $('pair-start').textContent = tr('获取配对码', "Get pairing code");
+  $('pair-start').classList.add('primary');
+  $('pairing').hidden = false;
+  setMessage('pair-error');
+  markConnection(true);
+}
+
+function authFailure(error) {
+  if (error.status !== 401) return false;
+  token = '';
+  localStorage.removeItem(tokenKey);
+  showPairing(true);
+  return true;
+}
+
+function markConnection(online) {
+  connected = online;
+  document.body.toggleAttribute('data-offline', !online);
+  $('connection-banner').hidden = online;
+  $('console').inert = !online;
+  if (!online) stopPreview();
+  updateControls();
+}
+
+async function loadSnapshot(expected = revision) {
+  const state = await api('status');
+  const next = await api('settings');
+  const species = await api('creatures');
+  if (expected !== revision) return;
+  settings = next;
+  creatures = species;
+  showStatus(state);
+  showSettings();
+  showCreatures();
+  document.body.dataset.view = 'console';
+  markConnection(true);
+  refreshPreview();
+  for (const id of ['board', 'metrics', 'console']) $(id).hidden = false;
+  $('pairing').hidden = true;
+}
+
+const specimens = new Map();
+let creatures;
+
+function specimenCard(id) {
+  if (specimens.has(id)) return specimens.get(id);
+  const card = $('specimen-template').content.firstElementChild.cloneNode(true);
+  card.dataset.species = id;
+  const fields = Object.fromEntries(['art', 'sprite', 'unknown', 'count', 'name', 'halves', 'cost', 'reason', 'hint', 'unlock', 'add', 'release'].map(
+    key => [key, card.querySelector('[data-' + key + ']')]));
+  fields.unlock.onclick = () => sendCommand('creatures/' + id + '/unlock', {}, tr('已解锁', "Unlocked ") + fields.name.textContent + tr('，现在可以投放。', ". You can add it now."));
+  fields.add.onclick = () => sendCommand('creatures/' + id + '/add', {}, tr('已投放。', "Added to your tank."));
+  fields.release.onclick = () => sendCommand('creatures/' + id + '/release', {}, tr('已放生。', "Released."), true);
+  $('specimens').append(card);
+  const specimen = { card, ...fields };
+  specimens.set(id, specimen);
+  return specimen;
+}
+
+function showCreatures() {
+  $('visibility-note').hidden = creatures.aquarium_visible;
+  for (const species of creatures.species) {
+    const { card, art, sprite, unknown, count, name, halves, cost, reason, hint, unlock, add, release } = specimenCard(species.id);
+    card.style.setProperty('--species', species.unlocked ? color565(species.color) : '#778d90');
+    card.style.setProperty('--index', species.id);
+    art.dataset.locked = !species.unlocked;
+    sprite.hidden = species.unknown;
+    unknown.hidden = !species.unknown;
+    const locked = !species.unlocked && !species.unknown;
+    const missing = Math.max(0, species.unlock_cost - creatures.points);
+    count.textContent = species.unknown ? tr('自动解锁', "Hidden") : locked ? tr('未解锁', "Locked") : tr('缸内 ', "In tank ") + species.count;
+    name.textContent = tr(species.name, species.name_en);
+    halves.textContent = species.unknown ? '' : tr('每条 ', "Space per creature ") + species.halves / 2 + tr(' 格', "");
+    cost.textContent = locked ? tr('解锁 ✦ ', "Unlock ✦ ") + species.unlock_cost : species.cost ? tr('投放 ✦ ', "Add ✦ ") + species.cost : '';
+    halves.parentElement.hidden = species.unknown;
+    hint.hidden = !species.unknown;
+    hint.textContent = tr(species.hint, species.hint_en).replace(/^\[彩蛋\]\s*/, '');
+    reason.hidden = species.unknown;
+    reason.textContent = locked ? (missing ? tr('还差 ', "Need ") + missing + tr(' 点', " more ✦") : tr('解锁后可投放', "Unlock to add")) : tr(species.reason, errors[species.reason_code] || '');
+    unlock.hidden = !locked;
+    unlock.textContent = tr('解锁 · ', "Unlock · ") + species.unlock_cost + ' ✦';
+    unlock.setAttribute('aria-label', tr('解锁', "Unlock ") + name.textContent + tr('，消耗 ', " for ") + species.unlock_cost + tr(' 点', " ✦"));
+    add.hidden = release.hidden = !species.unlocked;
+    add.setAttribute('aria-label', tr('投放', "Add ") + name.textContent);
+    release.setAttribute('aria-label', tr('放生', "Release ") + name.textContent);
+  }
+  updateControls();
+}
+
+function updateControls() {
+  for (const control of document.querySelectorAll('#themes button, #display-settings button, #display-settings input, #display-settings select')) {
+    control.disabled = busy || !connected || Boolean(control.closest('.control-row')?.hidden);
+  }
+  if (!creatures) return;
+  const hidden = !creatures.aquarium_visible;
+  for (const button of [$('feed'), $('tap')]) {
+    button.dataset.unavailable = hidden;
+    button.disabled = busy || !connected || hidden;
+  }
+  for (const species of creatures.species) {
+    const { unlock, add, release } = specimens.get(species.id);
+    unlock.dataset.unavailable = hidden || species.unknown || species.unlocked || creatures.points < species.unlock_cost;
+    unlock.disabled = busy || !connected || unlock.dataset.unavailable === 'true';
+    add.dataset.unavailable = hidden || Boolean(species.reason);
+    release.dataset.unavailable = hidden || species.count === 0;
+    add.disabled = busy || !connected || add.dataset.unavailable === 'true';
+    release.disabled = busy || !connected || release.dataset.unavailable === 'true';
+  }
+}
+
+async function sendCommand(path, body, success = '', confirmRelease = false) {
+  if (busy || !settings || !connected) return;
+  revision++;
+  busy = true;
+  showSettings();
+  updateControls();
+  try {
+    try {
+      await api(path, body);
+    } catch (error) {
+      if (!confirmRelease || error.status !== 409 || !error.confirm) throw error;
+      if (!window.confirm(error.message)) return;
+      await api(path, { confirm: true });
+    }
+    await loadSnapshot();
+    setMessage('message', success);
+  } catch (error) {
+    if (!authFailure(error)) {
+      if (!error.status) markConnection(false);
+      setMessage('message', error.message, true);
+    }
+  } finally {
+    busy = false;
+    updateControls();
+  }
+}
+
+$('feed').onclick = () => sendCommand('feed', {}, tr('已投喂。', "Food added."));
+$('tap').onclick = () => sendCommand('tap', {}, tr('已敲玻璃。', "Tapped the glass."));
+function changeSettings(patch) {
+  if (!settings || Object.keys(patch).some(key => !Object.hasOwn(settings, key))) return;
+  return sendCommand('settings', patch);
+}
+
+for (const key of switches) $(key).onclick = () => changeSettings({ [key]: !settings?.[key] });
+brightness.onchange = () => changeSettings({ [brightness.dataset.setting]: Number(brightness.value) });
+scale.addEventListener('pointerdown', () => { draggingScale = true; });
+scale.addEventListener('lostpointercapture', () => { draggingScale = false; });
+scale.addEventListener('change', () => {
+  draggingScale = false;
+  changeSettings({ prism_viewport_scale: Number(scale.value) });
+});
+
+
+$('pair-start').onclick = async () => {
+  const button = $('pair-start');
+  button.disabled = true;
+  try {
+    const response = await api('pair/start', {});
+    challenge = response.challenge;
+    const expires = Date.now() + response.expires_in * 1000;
+    $('pair-title').textContent = tr('输入鱼缸上的配对码', "Enter the pairing code");
+    $('pair-hint').textContent = tr('看鱼缸屏幕中间的 4 位数字。', "Look for four digits in the center of your tank's screen.");
+    $('pair-revoked').hidden = true;
+    $('pair-digits').hidden = $('pair-details').hidden = false;
+    $('pair-digits').removeAttribute('data-error');
+    for (const input of pairInputs) {
+      input.value = '';
+      input.disabled = false;
+    }
+    button.textContent = tr('重新获取配对码', "Get a new code");
+    button.classList.remove('primary');
+    setMessage('pair-error');
+    const update = () => {
+      const remaining = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
+      $('pair-time').textContent = remaining + tr(' 秒后失效', "s left");
+      if (!remaining) pairError(tr('配对码已过期，请重新获取。', "Code expired. Get a new code."));
+    };
+    clearInterval(pairTimer);
+    pairTimer = setInterval(update, 250);
+    update();
+    pairInputs[0].focus();
+  } catch (error) {
+    pairError(error.message);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+async function submitPairCode() {
+  const code = pairInputs.map(input => input.value).join('');
+  if (busy || !challenge || code.length !== 4) return;
+  busy = true;
+  $('pair-start').disabled = true;
+  for (const input of pairInputs) input.disabled = true;
+  try {
+    ({ token } = await api('pair', { challenge, code }));
+    clearInterval(pairTimer);
+    localStorage.setItem(tokenKey, token);
+    await loadSnapshot(++revision);
+  } catch (error) {
+    if (!token) pairError(error.message);
+    else if (!authFailure(error)) markConnection(false);
+  } finally {
+    $('pair-start').disabled = false;
+    busy = false;
+    updateControls();
+  }
+}
+
+$('pair-form').onsubmit = event => {
+  event.preventDefault();
+  submitPairCode();
+};
+
+pairInputs.forEach((input, index) => {
+  input.onfocus = () => input.select();
+  input.oninput = () => {
+    input.value = input.value.replace(/\D/g, '').slice(0, 1);
+    if (input.value && index < pairInputs.length - 1) pairInputs[index + 1].focus();
+    submitPairCode();
+  };
+  input.onkeydown = event => {
+    if (event.key === 'Backspace' && !input.value && index) {
+      pairInputs[index - 1].focus();
+    }
+  };
+  input.onpaste = event => {
+    const pasted = (event.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+    if (!pasted) return;
+    event.preventDefault();
+    const start = pasted.length === 4 ? 0 : index;
+    [...pasted].forEach((digit, offset) => {
+      if (pairInputs[start + offset]) pairInputs[start + offset].value = digit;
+    });
+    pairInputs[Math.min(start + pasted.length, 3)].focus();
+    submitPairCode();
+  };
+});
+
+async function refresh() {
+  const expected = revision;
+  try {
+    if (token && !busy && !document.hidden) {
+      await loadSnapshot(expected);
+    }
+  } catch (error) {
+    if (revision === expected && !authFailure(error)) markConnection(false);
+  } finally {
+    setTimeout(refresh, 2500);
+  }
+}
+
+if (!token) showPairing();
+refresh();
+</script>
+</body>
+</html>

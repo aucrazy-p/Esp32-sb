@@ -1,0 +1,64 @@
+# Esp32-sb — TermTank 鱼缸 + 全息圣诞树 合并固件
+
+面向 **Waveshare ESP32-S3-Touch-LCD-1.54**（ESP32-S3R8，8MB PSRAM / 16MB Flash，1.54" 240x240 ST7789 SPI + CST816 触控 + QMI8658 IMU + ES8311/ES7210 音频 + SD 卡）的二次开发。
+
+在 [TermTank](https://github.com/eMUQI/TermTank)（ESP-IDF + C++ 的桌面鱼缸固件）里，原样移植了 [holo-christmas-tree](https://github.com/superhq221/holo-christmas-tree) 的 3D 点云圣诞树渲染，**同一份固件里鱼缸和圣诞树长按 BOOT 1 秒切换**，模式存 NVS 断电记忆。
+
+## 目录结构
+
+| 路径 | 说明 |
+|---|---|
+| `TermTank/` | 主工程（ESP-IDF，含合并后的圣诞树与桌面模拟器）。改动全部在此 |
+| `TermTank/src/render/holo/` | 从 holo-christmas-tree 原样移植的渲染源码（`Scene` / `SceneArt` / `ArtData`） |
+| `TermTank/sim/` | 桌面模拟器（HTTP 预览 + 抓帧），默认板型 `lcd_1.54` |
+| `holo-christmas-tree/` | 上游圣诞树工程，仅供参考/对照（已并入 `TermTank/src/render/holo/`） |
+| `cyber-christmas-tree/` | 早期 Arduino 版圣诞树（单文件 `.ino` + HTML 预览），已弃用，留作参考 |
+| `flash-kit/` | 便携烧录包说明与脚本（`flash.bat`、`README.md`、合并 bin）。`espflash.exe` 与 FDT 压缩包体积大，未入库，见 `flash-kit/README.md` 自行放回 |
+
+## 交互（lcd_1.54 板）
+
+| 操作 | 鱼缸模式 | 圣诞树模式 |
+|---|---|---|
+| 长按 BOOT 1s | 切到圣诞树（棱镜开启时为退出棱镜） | 切回鱼缸 |
+| 短按 BOOT / 点屏 | 投喂 / 敲玻璃 | 落礼物 + 雪阵 |
+| 双击 BOOT / 敲玻璃 | — | 暴风雪 |
+| 倾斜机身 | — | 控雪橇 |
+
+## 编译（Windows）
+
+工具链：ESP-IDF v6.1.1（ESP32-S3）。本机装在 `D:\Espressif`（EIM CLI），其他电脑用 [ESP-IDF 安装器](https://dl.espressif.com/dl/eim/) 装 v6.1.1 即可。
+
+```powershell
+# 激活 ESP-IDF 环境后，在 TermTank/ 下：
+idf.py -B build/lcd_1.54 -DTT_BOARD=lcd_1.54 -DSDKCONFIG=build/lcd_1.54/sdkconfig build
+python tests/check_menu_stack.py --board lcd_1.54
+python scripts/build_merged_bins.py --board lcd_1.54   # 生成可 0x0 烧录的 merged.bin 和发布 zip
+```
+
+注意：PowerShell 下 `-D` 参数建议用数组传（`@('-DTT_BOARD=lcd_1.54',...)`），否则会被解析吞掉。
+
+## 桌面模拟器（无需硬件）
+
+需要 MinGW-w64 GCC（本机用 w64devkit，`D:\Espressif\w64devkit\w64devkit\bin\g++.exe`）：
+
+```bash
+cd TermTank
+python sim/run.py --port 18766 --rebuild
+# 浏览器打开 http://127.0.0.1:18766/
+```
+
+模拟器默认板型 `lcd_1.54`（240x240）。前端有「切换场景」按钮；API 上对应 `/api/board`（切 lcd_1.54）、`/api/action scene`（切鱼缸/圣诞树）等。
+
+## 烧录
+
+见 `flash-kit/README.md`：`flash.bat COMx`（基于 espflash，自动探串口）+ 合并 bin 从 `0x0` 烧，或用乐鑫 Flash Download Tool 手动烧（ESP32-S3 / Develop / UART / 0x0 / 80MHz / DIO / 16MB / DoNotChgBin / 460800）。也可以直接 `idf.py -p COMx flash`。
+
+## 实现要点
+
+- 圣诞树直接复用 TermTank 的 RGB565 `Canvas` 帧缓冲（双方都是标准 RGB565，无需交换 R/B，保留 `TT_HOLO_SWAP_RB` 开关）。
+- 关键改动文件：`src/app/app_frame.{h,cpp}`（`SceneMode`、`draw_christmas()`、`set_scene()/toggle_scene()`、`christmas_burst()/christmas_blizzard()`）、`src/main.cpp`（按键/触控/倾斜/敲玻璃分发）、`src/ui/buttons.h`（长按 1s → `TogglePrism`，在 `main.cpp` 里按棱镜状态解释为切场景/退棱镜）、`src/sys/storage_nvs.*`（模式持久化）、`src/bsp/board_hal.h` + 5 个 `board.cpp` + `sim/sim_bridge.cpp`（新增 `read_tilt()`）。
+- 长按阈值为 `src/ui/buttons.h` 的 `kLongHoldUs = 1'000'000`；想改手感（比如改双击 BOOT 切换）改这里和 `main.cpp` 的分发即可。
+
+## 历史
+
+- 原上游：`eMUQI/TermTank`，`superhq221/holo-christmas-tree`。本仓库是把两者合并后的工作副本（不再走原 upstream 的 git 历史）。

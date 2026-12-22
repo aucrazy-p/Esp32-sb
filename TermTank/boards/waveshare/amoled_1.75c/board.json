@@ -1,0 +1,7 @@
+{
+  "slug": "amoled_1.75c",
+  "name": "ESP32-S3-Touch-AMOLED-1.75C",
+  "vendor": "Waveshare",
+  "support": "Official",
+  "flash_mb": 32
+}

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>赛博圣诞树 · 固件渲染预览</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: #070b14; color: #dbe6ff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    display: flex; align-items: center; justify-content: center; padding: 28px;
+  }
+  .wrap { display: flex; gap: 34px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+  .screen-shell {
+    background: #10182b; border: 1px solid #22304f; border-radius: 18px; padding: 18px;
+    box-shadow: 0 0 0 6px #0b1120, 0 18px 50px rgba(0,0,0,.6);
+  }
+  .bezel-label { font-size: 11px; letter-spacing: 1.5px; color: #6f86b8; text-align: center; margin-bottom: 10px; }
+  canvas {
+    display: block; width: 384px; height: 384px; image-rendering: pixelated;
+    border-radius: 6px; cursor: crosshair; background: #000;
+  }
+  .board-hint { font-size: 11px; color: #6f86b8; text-align: center; margin-top: 12px; line-height: 1.7; }
+  .panel { width: 280px; }
+  h1 { font-size: 19px; font-weight: 600; margin: 0 0 4px; color: #eef4ff; }
+  .sub { font-size: 12px; color: #7f95c2; margin-bottom: 20px; line-height: 1.6; }
+  .btn {
+    display: flex; width: 100%; align-items: center; justify-content: space-between;
+    background: #131d33; border: 1px solid #27385c; color: #dbe6ff;
+    padding: 11px 14px; border-radius: 10px; cursor: pointer; margin-bottom: 10px;
+    font-size: 13px; transition: background .15s, border-color .15s;
+  }
+  .btn:hover { background: #1a2847; border-color: #3d5590; }
+  .btn:active { transform: translateY(1px); }
+  .key { font-family: ui-monospace, monospace; font-size: 11px; color: #7ee0ff;
+         background: #0b1426; border: 1px solid #294066; padding: 2px 7px; border-radius: 5px; }
+  .state { font-size: 12px; color: #8fa7d6; margin: 4px 0 18px; padding-left: 2px; }
+  .state b { color: #7ee0ff; font-weight: 600; }
+  .note { font-size: 11px; color: #5f74a3; line-height: 1.7; border-top: 1px solid #1d2b48; padding-top: 14px; }
+  .note code { color: #9fb8e6; background: #0e1729; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="screen-shell">
+    <div class="bezel-label">ESP32-S3-Touch-LCD-1.54 · 240 × 240 ST7789</div>
+    <canvas id="lcd" width="240" height="240"></canvas>
+    <div class="board-hint">点屏幕任意位置 → 炸霓虹烟花<br>相当于手指触摸 CST816 电容屏</div>
+  </div>
+  <div class="panel">
+    <h1>赛博圣诞树</h1>
+    <div class="sub">这是 <code>cyber-christmas-tree.ino</code> 的固件渲染实时模拟，逐像素还原 RGB565 加色辉光。点按钮体验板子上的操作：</div>
+    <button class="btn" id="bBoot"><span>切换配色主题</span><span class="key">BOOT</span></button>
+    <button class="btn" id="bPlus"><span>切换灯光模式</span><span class="key">PLUS</span></button>
+    <button class="btn" id="bShake"><span>摇一摇 · 换主题撒雪</span><span class="key">QMI8658</span></button>
+    <button class="btn" id="bPwr"><span>熄屏 / 亮屏</span><span class="key">PWR</span></button>
+    <div class="state">主题 <b id="sTheme">CYBER NEON</b> · 灯光 <b id="sMode">常亮</b> · 屏幕 <b id="sScreen">开</b></div>
+    <div class="note">
+      3 套主题：CYBER NEON / CLASSIC / ICE AURORA<br>
+      3 种灯光：常亮 / 呼吸 / 暴走<br>
+      固件里主题、树形、粒子数都集中在文件顶部，改几个数就能定制。真实板子还支持摇一摇触发，摇动 QMI8658 六轴传感器即可。
+    </div>
+  </div>
+</div>
+<script>
+const W = 240, H = 240;
+const TREE_TOP = 30, TREE_BOTTOM = 196, TREE_CX = 120, TREE_HALF_W = 86, TREE_LAYERS = 5;
+const NUM_LIGHTS = 46, NUM_SNOW = 55, NUM_SPARKS = 90;
+const THEMES = [
+  { name:"CYBER NEON", bg:[4,8,22],   treeA:[0,230,255],  treeB:[255,0,190], star:[255,235,90],  trunk:[120,80,255],
+    lights:[[0,255,255],[255,0,190],[255,220,60],[80,255,140],[180,90,255],[255,110,60]] },
+  { name:"CLASSIC",    bg:[6,10,18],  treeA:[40,230,90],  treeB:[20,170,70], star:[255,225,80],  trunk:[150,90,45],
+    lights:[[255,45,55],[255,220,70],[60,255,120],[80,190,255],[255,140,220],[255,255,255]] },
+  { name:"ICE AURORA", bg:[3,12,26],  treeA:[90,210,255], treeB:[130,110,255],star:[220,250,255],trunk:[90,140,220],
+    lights:[[120,230,255],[170,150,255],[100,255,220],[255,255,255],[80,180,255],[200,130,255]] }
+];
+const MODE_NAMES = ["常亮","呼吸","暴走"];
+let themeIdx = 0, lightMode = 0, screenOn = true;
+let t0 = performance.now(), boostUntil = 0;
+const fb = new Uint16Array(W * H);
+const cv = document.getElementById("lcd");
+const ctx = cv.getContext("2d");
+const img = ctx.createImageData(W, H);
+
+function rgb565(r,g,b){ return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3); }
+function putPixel(x,y,c){ if(x>=0&&x<W&&y>=0&&y<H) fb[y*W+x]=c; }
+function addPixel(x,y,r,g,b){
+  if(x<0||x>=W||y<0||y>=H) return;
+  const c = fb[y*W+x];
+  let nr = ((c>>11)&0x1F)*8 + r, ng = ((c>>5)&0x3F)*4 + g, nb = (c&0x1F)*8 + b;
+  if(nr>255)nr=255; if(ng>255)ng=255; if(nb>255)nb=255;
+  fb[y*W+x] = rgb565(nr,ng,nb);
+}
+function fillRect(x,y,w,h,c){ for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)putPixel(i,j,c); }
+function drawLine(x0,y0,x1,y1,r,g,b,glow=true){
+  x0|=0;y0|=0;x1|=0;y1|=0;
+  let dx=Math.abs(x1-x0), sx=x0<x1?1:-1, dy=-Math.abs(y1-y0), sy=y0<y1?1:-1, err=dx+dy;
+  while(true){
+    addPixel(x0,y0,r,g,b);
+    if(glow){ addPixel(x0+1,y0,r>>2,g>>2,b>>2); addPixel(x0-1,y0,r>>2,g>>2,b>>2);
+              addPixel(x0,y0+1,r>>2,g>>2,b>>2); addPixel(x0,y0-1,r>>2,g>>2,b>>2); }
+    if(x0===x1&&y0===y1) break;
+    let e2=2*err;
+    if(e2>=dy){err+=dy;x0+=sx;}
+    if(e2<=dx){err+=dx;y0+=sy;}
+  }
+}
+function drawGlow(cx,cy,radius,r,g,b,intensity=1.0){
+  for(let dy=-radius;dy<=radius;dy++)for(let dx=-radius;dx<=radius;dx++){
+    const d=Math.hypot(dx,dy); if(d>radius)continue;
+    const k=(1-d/radius)*intensity;
+    addPixel(cx+dx,cy+dy,r*k|0,g*k|0,b*k|0);
+  }
+}
+function drawStar(cx,cy,rOuter,rInner,r,g,b,rot){
+  for(let i=0;i<8;i++){
+    const a1=rot+i*Math.PI/4, a2=a1+Math.PI/8, a0=a1-Math.PI/8;
+    drawLine(cx+Math.cos(a0)*rInner,cy+Math.sin(a0)*rInner,cx+Math.cos(a1)*rOuter,cy+Math.sin(a1)*rOuter,r,g,b);
+    drawLine(cx+Math.cos(a1)*rOuter,cy+Math.sin(a1)*rOuter,cx+Math.cos(a2)*rInner,cy+Math.sin(a2)*rInner,r,g,b);
+  }
+}
+let seed = 12345;
+function rnd(){ seed = (seed*1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+function rand(a,b){ return a + rnd()*(b-a); }
+
+const lights=[], snow=[], sparks=[];
+let sparkHead=0;
+function initScene(){
+  for(let i=0;i<NUM_LIGHTS;i++){
+    const y = TREE_TOP+18 + rnd()*(TREE_BOTTOM-TREE_TOP-30);
+    const halfW = (y-TREE_TOP)/(TREE_BOTTOM-TREE_TOP)*TREE_HALF_W*0.86;
+    lights.push({x:TREE_CX+rand(-halfW,halfW), y, color:i%6, phase:rnd()*Math.PI*2, speed:2+rnd()*5});
+  }
+  for(let i=0;i<NUM_SNOW;i++) snow.push({x:rnd()*W, y:rnd()*H, vy:0.3+rnd()*0.9, drift:rand(-0.3,0.3), size:rnd()<0.33?2:1});
+  for(let i=0;i<NUM_SPARKS;i++) sparks.push({life:0});
+}
+function burstSparks(cx,cy,count=26){
+  for(let i=0;i<count;i++){
+    const idx=sparkHead++%NUM_SPARKS, a=rnd()*Math.PI*2, sp=0.8+rnd()*3.2;
+    sparks[idx]={x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-0.8,maxLife:24+((rnd()*18)|0),color:(rnd()*6)|0};
+    sparks[idx].life=sparks[idx].maxLife;
+  }
+}
+function render(t){
+  const th=THEMES[themeIdx];
+  const bg=rgb565(th.bg[0],th.bg[1],th.bg[2]);
+  fb.fill(bg);
+  for(let y=205;y<H;y+=10){ const a=(y-205)/3; for(let x=0;x<W;x++)addPixel(x,y,0,a,a+6); }
+  for(let x=TREE_CX;x<W;x+=24) drawLine(x,205,TREE_CX+(x-TREE_CX)*2,H,0,18,26,false);
+  for(let x=TREE_CX-24;x>=0;x-=24) drawLine(x,205,TREE_CX+(x-TREE_CX)*2,H,0,18,26,false);
+  for(let i=0;i<40;i++){
+    const sx=(i*97+13)%W, sy=(i*53+7)%200, tw=((Math.sin(t*2+i)+1)*45)|0;
+    addPixel(sx,sy,tw,tw,tw+12);
+  }
+  fillRect(TREE_CX-6,TREE_BOTTOM,12,16,rgb565(th.trunk[0],th.trunk[1],th.trunk[2]));
+  fillRect(TREE_CX-8,TREE_BOTTOM+13,16,3,rgb565(th.trunk[0]/2,th.trunk[1]/2,th.trunk[2]/2));
+  for(let layer=0;layer<TREE_LAYERS;layer++){
+    const f0=layer/TREE_LAYERS, f1=(layer+1)/TREE_LAYERS;
+    const yTop=(TREE_TOP+f0*(TREE_BOTTOM-TREE_TOP))|0, yBot=((TREE_TOP+f1*(TREE_BOTTOM-TREE_TOP))|0)+8;
+    const wTop=f0*TREE_HALF_W*0.55, wBot=f1*TREE_HALF_W;
+    let r=th.treeA[0],g=th.treeA[1],b=th.treeA[2];
+    if(layer%2===1){r=th.treeB[0];g=th.treeB[1];b=th.treeB[2];}
+    drawLine(TREE_CX-wTop,yTop,TREE_CX-wBot,yBot,r,g,b);
+    drawLine(TREE_CX+wTop,yTop,TREE_CX+wBot,yBot,r,g,b);
+    for(let x=TREE_CX-wBot;x<=TREE_CX+wBot;x+=6) drawLine(x,yBot,x+3,yBot-5,r>>1,g>>1,b>>1,false);
+  }
+  drawLine(TREE_CX,TREE_TOP,TREE_CX-TREE_HALF_W,TREE_BOTTOM,th.treeA[0],th.treeA[1],th.treeA[2],false);
+  drawLine(TREE_CX,TREE_TOP,TREE_CX+TREE_HALF_W,TREE_BOTTOM,th.treeB[0],th.treeB[1],th.treeB[2],false);
+  const pulse=(Math.sin(t*3)+1)*0.5;
+  drawGlow(TREE_CX,TREE_TOP-6,20,th.star[0],th.star[1],th.star[2],0.35+0.35*pulse);
+  drawStar(TREE_CX,TREE_TOP-6,11+2*pulse,4.5,th.star[0],th.star[1],th.star[2],t*0.6);
+  const boost=performance.now()<boostUntil;
+  for(const L of lights){
+    let br;
+    if(lightMode===0) br=0.75;
+    else if(lightMode===1) br=0.25+0.75*(0.5+0.5*Math.sin(t*2.5+L.phase));
+    else br=0.35+0.65*(0.5+0.5*Math.sin(t*9+L.phase*3));
+    if(boost) br=1.0;
+    const c=th.lights[L.color];
+    const blink=0.55+0.45*Math.sin(t*L.speed+L.phase), k=br*(0.4+0.6*blink);
+    drawGlow(L.x|0,L.y|0,5,c[0]*k,c[1]*k,c[2]*k,0.9);
+    addPixel(L.x|0,L.y|0,c[0],c[1],c[2]);
+  }
+  for(const s of snow) if(screenOn) fillRect(s.x|0,s.y|0,s.size,s.size,rgb565(150,210,255));
+  for(const sp of sparks){
+    if(sp.life<=0)continue;
+    const c=th.lights[sp.color], k=sp.life/sp.maxLife;
+    drawGlow(sp.x|0,sp.y|0,3,c[0]*k,c[1]*k,c[2]*k,0.8);
+  }
+  const d=img.data;
+  for(let i=0;i<W*H;i++){
+    const c=fb[i];
+    d[i*4]=((c>>11)&0x1F)*8; d[i*4+1]=((c>>5)&0x3F)*4; d[i*4+2]=(c&0x1F)*8; d[i*4+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+  ctx.font="7px monospace";
+  ctx.fillStyle="rgb("+th.star.join(",")+")";
+  ctx.fillText("MERRY CHRISTMAS",52,232);
+  ctx.fillStyle="rgb("+th.treeA.join(",")+")";
+  ctx.fillText(th.name,84,12);
+}
+function updateState(){
+  document.getElementById("sTheme").textContent=THEMES[themeIdx].name;
+  document.getElementById("sMode").textContent=MODE_NAMES[lightMode];
+  document.getElementById("sScreen").textContent=screenOn?"开":"关";
+}
+function stepPhysics(){
+  const wind=(performance.now()<boostUntil)?1.8:1.0;
+  for(const s of snow){
+    s.y+=s.vy*wind; s.x+=s.drift*wind;
+    if(s.y>=H){s.y=-2;s.x=rnd()*W;}
+    if(s.x<0)s.x+=W; if(s.x>=W)s.x-=W;
+  }
+  for(const sp of sparks){
+    if(sp.life<=0)continue;
+    sp.x+=sp.vx; sp.y+=sp.vy; sp.vy+=0.06; sp.vx*=0.985; sp.life-=1;
+  }
+}
+let lastFrame=performance.now(), acc=0;
+function loop(now){
+  let dt=(now-lastFrame)/1000; if(dt>0.25)dt=0.25; lastFrame=now;
+  acc+=dt;
+  while(acc>=1/30){ stepPhysics(); acc-=1/30; }
+  if(screenOn) render((now-t0)/1000);
+  else { ctx.fillStyle="#000"; ctx.fillRect(0,0,W,H); }
+  requestAnimationFrame(loop);
+}
+cv.addEventListener("click",e=>{
+  const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left)/r.width*W, y=(e.clientY-r.top)/r.height*H;
+  burstSparks(x,y); boostUntil=performance.now()+700;
+});
+document.getElementById("bBoot").onclick=()=>{ themeIdx=(themeIdx+1)%THEMES.length; boostUntil=performance.now()+600; updateState(); };
+document.getElementById("bPlus").onclick=()=>{ lightMode=(lightMode+1)%3; updateState(); };
+document.getElementById("bShake").onclick=()=>{ themeIdx=(themeIdx+1)%THEMES.length; boostUntil=performance.now()+1500; burstSparks(TREE_CX,TREE_TOP+40,40); for(const s of snow)s.y=rnd()*120; updateState(); };
+document.getElementById("bPwr").onclick=()=>{ screenOn=!screenOn; updateState(); };
+initScene();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

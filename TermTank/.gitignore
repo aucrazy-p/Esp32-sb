@@ -1,0 +1,17 @@
+/build/
+/build_*/
+/.vscode/
+/.idea/
+/.venv/
+/managed_components/
+/sdkconfig
+/sdkconfig.old
+/sim/build/
+*.dll
+*.dylib
+*.so
+*.exe
+*.py[cod]
+__pycache__/
+.DS_Store
+/.doclint.local.toml
