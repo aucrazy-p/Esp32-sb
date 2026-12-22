@@ -12,7 +12,6 @@
 | `TermTank/src/render/holo/` | 从 holo-christmas-tree 原样移植的渲染源码（`Scene` / `SceneArt` / `ArtData`） |
 | `TermTank/sim/` | 桌面模拟器（HTTP 预览 + 抓帧），默认板型 `lcd_1.54` |
 | `holo-christmas-tree/` | 上游圣诞树工程，仅供参考/对照（已并入 `TermTank/src/render/holo/`） |
-| `cyber-christmas-tree/` | 早期 Arduino 版圣诞树（单文件 `.ino` + HTML 预览），已弃用，留作参考 |
 | `flash-kit/` | 便携烧录包说明与脚本（`flash.bat`、`README.md`、合并 bin）。`espflash.exe` 与 FDT 压缩包体积大，未入库，见 `flash-kit/README.md` 自行放回 |
 
 ## 交互（lcd_1.54 板）
