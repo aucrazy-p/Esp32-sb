@@ -24,6 +24,8 @@ public:
     esp_err_t save_console_enabled(bool enabled) const;
     uint8_t load_scene_mode() const;
     esp_err_t save_scene_mode(uint8_t mode) const;
+    uint8_t load_music_volume() const;
+    esp_err_t save_music_volume(uint8_t level) const;
     bool needs_language_setup() const;
     esp_err_t complete_language_setup(Language language) const;
     bool loaded_legacy() const { return loaded_legacy_; }

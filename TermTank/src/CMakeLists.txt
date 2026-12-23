@@ -2,6 +2,11 @@ if(TT_WEB_CONSOLE)
     set(console_sources "sys/web_console.cpp" "sys/web_console_http.cpp" "sys/web_console_preview.cpp")
 endif()
 
+# On-board ES8311 + NS4150B music playback is available on lcd_1.54 only.
+if(TT_BOARD STREQUAL "lcd_1.54")
+    set(holo_audio_track "${CMAKE_CURRENT_SOURCE_DIR}/render/holo/Track.bin")
+endif()
+
 idf_component_register(
     SRCS
         "main.cpp"
@@ -15,6 +20,8 @@ idf_component_register(
         "render/holo/Scene.cpp"
         "render/holo/SceneArt.cpp"
         "render/holo/ArtData.cpp"
+        "render/holo/ChristmasAudio.cpp"
+        "render/holo/ChristmasMusic.cpp"
         "sys/net_ntp.cpp"
         "sys/provisioning.cpp"
         "sys/provisioning_api.cpp"
@@ -33,6 +40,7 @@ idf_component_register(
         esp_http_server
         esp_driver_gpio
         esp_driver_i2c
+        esp_driver_i2s
         esp_driver_ledc
         esp_driver_spi
         esp_driver_usb_serial_jtag
@@ -52,6 +60,9 @@ target_compile_definitions(${COMPONENT_LIB} PRIVATE
     TT_BOARD_HEADER="${TT_BOARD_HEADER}"
     TT_BOARD_PROFILE=${TT_BOARD_PROFILE}
 )
+if(TT_BOARD STREQUAL "lcd_1.54")
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE TT_HOLO_AUDIO)
+endif()
 idf_component_get_property(qrcode_dir espressif__qrcode COMPONENT_DIR)
 target_include_directories(${COMPONENT_LIB} PRIVATE "${qrcode_dir}")
 idf_build_get_property(python PYTHON)
@@ -62,6 +73,10 @@ add_custom_command(OUTPUT "${provision_gzip}"
     DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/sys/provision.html" "${PROJECT_DIR}/scripts/gzip_html.py"
     VERBATIM)
 target_add_binary_data(${COMPONENT_LIB} "${provision_gzip}" BINARY)
+
+if(holo_audio_track)
+    target_add_binary_data(${COMPONENT_LIB} "${holo_audio_track}" BINARY)
+endif()
 
 if(TT_WEB_CONSOLE)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE TT_WEB_CONSOLE)

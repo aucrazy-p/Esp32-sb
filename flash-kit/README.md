@@ -1,7 +1,7 @@
 # flash-kit —— TermTank + 全息圣诞树 合并固件「拷贝即烧」包
 
 适用板子：**Waveshare ESP32-S3-Touch-LCD-1.54**（240×240 触摸屏，16MB Flash）
-固件：TermTank v1.1.0 鱼缸 + 全息圣诞树（长按 BOOT 1 秒切换）
+固件：TermTank v1.1.0 鱼缸 + 全息圣诞树音乐版（长按 BOOT 1 秒切换，进入圣诞树自动循环播放《童话圣诞》）
 不需要安装 ESP-IDF / Arduino / Python，**整个文件夹拷到 U 盘或另一台 Windows 电脑即可**。
 
 ## 文件清单
@@ -10,14 +10,14 @@
 |---|---|
 | `flash.bat` | 一键烧录脚本，双击运行（推荐） |
 | `espflash.exe` | 便携单文件烧录器（Rust `espflash` v4.7.0，Windows x64，约 17 MB，无需安装） |
-| `termtank_v1.1.0_lcd_1.54_merged.bin` | 合并固件镜像（1,794,688 字节，烧到 `0x0`） |
+| `termtank_v1.1.0_lcd_1.54_merged.bin` | 合并固件镜像（2,469,232 字节，烧到 `0x0`） |
 | `flash_download_tool\flash_download_tool_3.9.11.exe` | 乐鑫官方 GUI 烧录工具 v3.9.11（约 26 MB，免安装），与 `flash.bat` 二选一即可 |
 
 校验值（可选，用 `certutil -hashfile 文件名 SHA256` 核对）：
 
 ```
 termtank_v1.1.0_lcd_1.54_merged.bin
-SHA-256: 2cf9505e3627b11e005223b45e66ae97c5621d8801469cd0ee19c1385eab6385
+SHA-256: adc81ff78adf147712c6e42be478b22ae15efdfc7b49d3272003ee57e23fdbd4
 
 espflash.exe
 SHA-256: 9fc8f3ace81e3180d2ba0b72c31a81e3f47ac580e3c9667954b58016d7a3fd87
@@ -70,10 +70,12 @@ espflash.exe write-bin --port COM5 -S --chip esp32s3 --non-interactive 0x0 termt
 | **长按 BOOT 1 秒** | 切到圣诞树 | 切回鱼缸 |
 | 短按 BOOT / 点屏 | 投喂 / 水波纹 | 落礼物 + 局部雪阵 |
 | 双击 BOOT / 敲玻璃 | 惊散鱼群 | 暴风雪 |
-| 倾斜板子 | 棱镜模式 | 控雪橇 + 风向 |
-| PWR | 熄屏 / 亮屏 | 熄屏 / 亮屏 |
+| 倾斜板子 | 棱镜模式 | 控雪橇 + 风向（音量模式下调音量） |
+| 三连敲 / 三连短按 BOOT | — | 暂停 / 续播音乐（右上角显示 ▶ / ⏸） |
+| 四连敲 / 四连短按 BOOT | — | 进入音量模式：左右倾斜调 5 档（20%~100%），放手约 2 秒自动保存退出 |
+| PWR | 熄屏 / 亮屏 | 熄屏 / 亮屏（熄屏时自动静音） |
 
-> 烧录会清空原有设置和存档（全新安装）；默认开机是鱼缸，长按 BOOT 切圣诞树，切换后的模式会记入 Flash，断电不丢。
+> 烧录会清空原有设置和存档（全新安装）；默认开机是鱼缸，长按 BOOT 切圣诞树，切换后的模式会记入 Flash，断电不丢。圣诞树音乐使用板载 ES8311 + NS4150B 喇叭，进入圣诞树后自动循环播放《童话圣诞》（53 秒），无需外接功放。
 
 ## 常见问题
 

@@ -2,6 +2,7 @@
 
 #include <optional>
 
+#include "render/holo/ChristmasMusic.h"
 #include "ui/gestures.h"
 
 namespace tt {
@@ -53,6 +54,9 @@ public:
     void set_scene(SceneMode mode);
     void christmas_burst(int center_x);
     void christmas_blizzard(int sign);
+    holo::MusicAction christmas_knock(int64_t now_us, int column, int sign);
+    holo::MusicAction christmas_music_tick(int64_t now_us, float tilt);
+    void set_christmas_audio_enabled(bool enabled);
     void set_christmas_tilt(float tilt) { christmas_tilt_ = tilt; }
     void set_christmas_dt(float dt) { christmas_dt_ = dt < 0.10f ? (dt > 0.f ? dt : 0.f) : 0.10f; }
     void draw_christmas(Canvas& canvas);
@@ -92,6 +96,7 @@ private:
     SceneMode mode_{SceneMode::Aquarium};
     float christmas_tilt_{};
     float christmas_dt_{1.f / 30.f};
+    bool christmas_screen_active_{true};
     bool christmas_touch_latched_{};
     float accumulator_ = kLogicStep;
     Settings before_{};

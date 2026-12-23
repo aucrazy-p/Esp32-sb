@@ -2,6 +2,8 @@
 
 #include <algorithm>
 
+#include "render/holo/ChristmasAudio.h"
+#include "render/holo/ChristmasMusic.h"
 #include "render/holo/Scene.h"
 #include "sys/net_ntp.h"
 
@@ -75,7 +77,7 @@ void AppFrame::poll_touch(TouchSample touch)
     if (mode_ == SceneMode::Christmas) {
         if (touch.pressed && !christmas_touch_latched_) {
             christmas_touch_latched_ = true;
-            christmas_burst(touch.x);
+            christmas_knock(now_, touch.x, 1);
         } else if (!touch.pressed) {
             christmas_touch_latched_ = false;
         }
@@ -220,6 +222,8 @@ void AppFrame::set_scene(SceneMode mode)
     // Leave the menu and gestures in a clean state when switching scenes.
     menu_.close();
     gestures_.reset();
+    holo::ChristmasMusic::instance().reset();
+    holo::ChristmasAudio::instance().set_active(mode_ == SceneMode::Christmas && christmas_screen_active_);
     menu_activity_us_ = now_;
 }
 
@@ -242,6 +246,43 @@ void AppFrame::christmas_blizzard(int sign)
     }
 }
 
+void AppFrame::set_christmas_audio_enabled(bool enabled)
+{
+    christmas_screen_active_ = enabled;
+    holo::ChristmasAudio::instance().set_active(enabled && christmas_active());
+}
+
+holo::MusicAction AppFrame::christmas_knock(int64_t now_us, int column, int sign)
+{
+    if (mode_ != SceneMode::Christmas) {
+        return holo::MusicAction::None;
+    }
+    const auto action = holo::ChristmasMusic::instance().tap(now_us, column, sign);
+    switch (action) {
+    case holo::MusicAction::Burst:
+        Scene::snowfallBurst(column);
+        break;
+    case holo::MusicAction::Blizzard:
+        Scene::startBlizzard(sign);
+        break;
+    default:
+        break;
+    }
+    return action;
+}
+
+holo::MusicAction AppFrame::christmas_music_tick(int64_t now_us, float tilt)
+{
+    if (mode_ != SceneMode::Christmas) {
+        return holo::MusicAction::None;
+    }
+    const auto action = holo::ChristmasMusic::instance().tick(now_us, tilt);
+    if (action == holo::MusicAction::Blizzard) {
+        Scene::startBlizzard(1);
+    }
+    return action;
+}
+
 // Both holo's rgb() and TermTank's TT_RGB565() emit standard RGB565 (R in the
 // high 5 bits); each board's MADCTL RGB/BGR bit is calibrated at the board level.
 // Leave this 0; flip to 1 only if red/blue look swapped on your specific panel.
@@ -261,6 +302,7 @@ void AppFrame::draw_christmas(Canvas& canvas)
         pixels[i] = static_cast<uint16_t>(((v & 0x07E0u)) | ((v >> 11) & 0x001Fu) | ((v & 0x001Fu) << 11));
     }
 #endif
+    holo::ChristmasMusic::instance().draw_badge(pixels, width_, height_, now_);
     // The imported renderer writes raw RGB565 pixels; mark the full frame dirty.
     canvas.invalidate();
 }

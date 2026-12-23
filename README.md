@@ -2,14 +2,14 @@
 
 面向 **Waveshare ESP32-S3-Touch-LCD-1.54**（ESP32-S3R8，8MB PSRAM / 16MB Flash，1.54" 240x240 ST7789 SPI + CST816 触控 + QMI8658 IMU + ES8311/ES7210 音频 + SD 卡）的二次开发。
 
-在 [TermTank](https://github.com/eMUQI/TermTank)（ESP-IDF + C++ 的桌面鱼缸固件）里，原样移植了 [holo-christmas-tree](https://github.com/superhq221/holo-christmas-tree) 的 3D 点云圣诞树渲染，**同一份固件里鱼缸和圣诞树长按 BOOT 1 秒切换**，模式存 NVS 断电记忆。
+在 [TermTank](https://github.com/eMUQI/TermTank)（ESP-IDF + C++ 的桌面鱼缸固件）里，原样移植了 [holo-christmas-tree](https://github.com/superhq221/holo-christmas-tree) 音乐版 V2.21 的 3D 点云圣诞树渲染与《童话圣诞》曲目，**同一份固件里鱼缸和圣诞树长按 BOOT 1 秒切换**，模式存 NVS 断电记忆；进入圣诞树后通过板载 ES8311 + NS4150B 自动循环播放音乐，无需外接功放。
 
 ## 目录结构
 
 | 路径 | 说明 |
 |---|---|
 | `TermTank/` | 主工程（ESP-IDF，含合并后的圣诞树与桌面模拟器）。改动全部在此 |
-| `TermTank/src/render/holo/` | 从 holo-christmas-tree 原样移植的渲染源码（`Scene` / `SceneArt` / `ArtData`） |
+| `TermTank/src/render/holo/` | 从 holo-christmas-tree 音乐版移植的渲染源码（`Scene` / `SceneArt` / `ArtData`）、IMA ADPCM 曲目 `Track.bin`、解码器、ES8311 播放与敲击/音量状态机 |
 | `TermTank/sim/` | 桌面模拟器（HTTP 预览 + 抓帧），默认板型 `lcd_1.54` |
 | `holo-christmas-tree/` | 上游圣诞树工程，仅供参考/对照（已并入 `TermTank/src/render/holo/`） |
 | `flash-kit/` | 便携烧录包说明与脚本（`flash.bat`、`README.md`、合并 bin）。`espflash.exe` 与 FDT 压缩包体积大，未入库，见 `flash-kit/README.md` 自行放回 |
@@ -21,7 +21,10 @@
 | 长按 BOOT 1s | 切到圣诞树（棱镜开启时为退出棱镜） | 切回鱼缸 |
 | 短按 BOOT / 点屏 | 投喂 / 敲玻璃 | 落礼物 + 雪阵 |
 | 双击 BOOT / 敲玻璃 | — | 暴风雪 |
-| 倾斜机身 | — | 控雪橇 |
+| 三连敲 / 三连短按 BOOT | — | 暂停 / 续播音乐（右上角 ▶/⏸ 徽章） |
+| 四连敲 / 四连短按 BOOT | — | 音量模式：左右倾斜调 5 档（20%~100%），放手约 2 秒保存退出 |
+| 倾斜机身 | — | 控雪橇 + 风向（音量模式下改音量） |
+| PWR 熄屏 | — | 自动静音并关闭功放 |
 
 ## 编译（Windows）
 
@@ -46,7 +49,7 @@ python sim/run.py --port 18766 --rebuild
 # 浏览器打开 http://127.0.0.1:18766/
 ```
 
-模拟器默认板型 `lcd_1.54`（240x240）。前端有「切换场景」按钮；API 上对应 `/api/board`（切 lcd_1.54）、`/api/action scene`（切鱼缸/圣诞树）等。
+模拟器默认板型 `lcd_1.54`（240x240）。前端有「切换场景」按钮；API 上对应 `/api/board`（切 lcd_1.54）、`/api/action scene`（切鱼缸/圣诞树）、`/api/action xmas_knock` / `xmas_pause` / `xmas_volume`（验证徽章与音量条）。模拟器不含 ES8311 音频硬件，音乐播放仅在实机生效。
 
 ## 烧录
 
@@ -55,7 +58,8 @@ python sim/run.py --port 18766 --rebuild
 ## 实现要点
 
 - 圣诞树直接复用 TermTank 的 RGB565 `Canvas` 帧缓冲（双方都是标准 RGB565，无需交换 R/B，保留 `TT_HOLO_SWAP_RB` 开关）。
-- 关键改动文件：`src/app/app_frame.{h,cpp}`（`SceneMode`、`draw_christmas()`、`set_scene()/toggle_scene()`、`christmas_burst()/christmas_blizzard()`）、`src/main.cpp`（按键/触控/倾斜/敲玻璃分发）、`src/ui/buttons.h`（长按 1s → `TogglePrism`，在 `main.cpp` 里按棱镜状态解释为切场景/退棱镜）、`src/sys/storage_nvs.*`（模式持久化）、`src/bsp/board_hal.h` + 5 个 `board.cpp` + `sim/sim_bridge.cpp`（新增 `read_tilt()`）。
+- 关键改动文件：`src/app/app_frame.{h,cpp}`（`SceneMode`、`draw_christmas()`、`set_scene()/toggle_scene()`、`christmas_knock()/christmas_music_tick()`）、`src/main.cpp`（按键/触控/倾斜/敲玻璃分发）、`src/ui/buttons.h`（长按 1s → `TogglePrism`，在 `main.cpp` 里按棱镜状态解释为切场景/退棱镜）、`src/sys/storage_nvs.*`（模式与音量持久化）、`src/bsp/board_hal.h` + 5 个 `board.cpp` + `sim/sim_bridge.cpp`（新增 `read_tilt()`）。
+- 音乐实现：`render/holo/ChristmasAudio.{h,cpp}`（ES8311 寄存器初始化 + ESP-IDF v6 I2S TX 48kHz/16bit + FreeRTOS 播放任务，仅 `TT_BOARD=lcd_1.54` 时启用 `TT_HOLO_AUDIO`；引脚 MCLK=8 / BCLK=9 / LRCK=10 / DOUT=12 / PA_CTRL=7 / I2C=41,42 地址 0x18）、`render/holo/MusicStream.h`（IMA ADPCM 解码并插值到 48kHz）、`render/holo/Track.bin`（647,168 字节曲目，由 `target_add_binary_data` 嵌入）、`render/holo/ChristmasMusic.{h,cpp}`（330ms 敲击分组、暂停、倾斜音量、RGB565 徽章）。其他板型与模拟器自动退化为无音频实现。
 - 长按阈值为 `src/ui/buttons.h` 的 `kLongHoldUs = 1'000'000`；想改手感（比如改双击 BOOT 切换）改这里和 `main.cpp` 的分发即可。
 
 ## 历史

@@ -2,6 +2,8 @@
 #include "board.h"
 #include "prism_motion.h"
 
+#include "render/holo/ChristmasAudio.h"
+
 #include "components/display/pwm_backlight.h"
 #include "components/display/st7789/panel.h"
 #include "components/i2c_bus.h"
@@ -178,6 +180,7 @@ BoardInitResult BoardHal::init()
         ESP_LOGW(TAG, "Touch unavailable: %s", esp_err_to_name(result));
     }
     motion.init(sensor_bus);
+    holo::ChristmasAudio::instance().begin(sensor_bus, amplifier_enable);
     if (const auto battery = init_battery(); battery != ESP_OK) {
         ESP_LOGW(TAG, "Battery monitor unavailable: %s", esp_err_to_name(battery));
     }
