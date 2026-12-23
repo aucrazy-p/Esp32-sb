@@ -78,8 +78,9 @@ private:
         auto& batch = batches_[active_];
         const bool feed = changed(reading.levels.feed, latest_.levels.feed, reading.at, feed_confirm_at_);
         const bool power = changed(reading.levels.power, latest_.levels.power, reading.at, power_confirm_at_);
+        const bool key = changed(reading.levels.key, latest_.levels.key, reading.at, key_confirm_at_);
         latest_ = reading;
-        if ((feed || power) && !batch.interrupted) {
+        if ((feed || power || key) && !batch.interrupted) {
             if (batch.count == batch.changes.size()) {
                 batch.count = 0;
                 batch.interrupted = true;
@@ -97,6 +98,7 @@ private:
     Reading latest_{};
     int64_t feed_confirm_at_{};
     int64_t power_confirm_at_{};
+    int64_t key_confirm_at_{};
 };
 
 }

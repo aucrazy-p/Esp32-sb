@@ -34,6 +34,7 @@ struct TouchSample {
 struct ButtonSample {
     bool feed{};
     bool power{};
+    bool key{};  // Dedicated KEY / PLUS button (GPIO4 on lcd_1.54)
 };
 
 class Canvas;

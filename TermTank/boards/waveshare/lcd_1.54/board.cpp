@@ -38,6 +38,7 @@ constexpr gpio_num_t touch_interrupt = GPIO_NUM_48;
 constexpr gpio_num_t i2c_data = GPIO_NUM_42;
 constexpr gpio_num_t i2c_clock = GPIO_NUM_41;
 constexpr gpio_num_t feed_button = GPIO_NUM_0;
+constexpr gpio_num_t key_button = GPIO_NUM_4;
 constexpr gpio_num_t power_button = GPIO_NUM_5;
 constexpr gpio_num_t battery_hold = GPIO_NUM_2;
 constexpr gpio_num_t charge_status = GPIO_NUM_3;
@@ -163,7 +164,7 @@ BoardInitResult BoardHal::init()
     ESP_RETURN_ON_ERROR(gpio_set_direction(amplifier_enable, GPIO_MODE_OUTPUT), TAG, "Disable amplifier");
 
     gpio_config_t buttons{};
-    buttons.pin_bit_mask = (1ULL << feed_button) | (1ULL << power_button);
+    buttons.pin_bit_mask = (1ULL << feed_button) | (1ULL << key_button) | (1ULL << power_button);
     buttons.mode = GPIO_MODE_INPUT;
     ESP_RETURN_ON_ERROR(gpio_config(&buttons), TAG, "Configure button inputs");
 
@@ -199,7 +200,9 @@ TouchSample BoardHal::read_touch()
 
 ButtonSample BoardHal::read_buttons()
 {
-    return {.feed = gpio_get_level(feed_button) == 0, .power = gpio_get_level(power_button) == 0};
+    return {.feed = gpio_get_level(feed_button) == 0,
+            .power = gpio_get_level(power_button) == 0,
+            .key = gpio_get_level(key_button) == 0};
 }
 
 std::optional<BatteryStatus> BoardHal::read_battery()

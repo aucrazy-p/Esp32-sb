@@ -380,7 +380,7 @@ def load_library():
     lib.sim_toggle_prism.argtypes = []
     lib.sim_toggle_scene.argtypes = []
     lib.sim_christmas_burst.argtypes = [ctypes.c_int]
-    lib.sim_christmas_knock.argtypes = [ctypes.c_int]
+    lib.sim_christmas_key.argtypes = [ctypes.c_int]
     lib.sim_announce_hour.argtypes = []
     lib.sim_fast_forward.argtypes = [ctypes.c_int]
     configure_preview(lib)
@@ -486,11 +486,11 @@ class SimServer:
             elif name == "scene":
                 self.lib.sim_toggle_scene()
             elif name == "xmas_knock":
-                self.lib.sim_christmas_knock(1)
+                self.lib.sim_christmas_burst(120)
             elif name == "xmas_pause":
-                self.lib.sim_christmas_knock(3)
+                self.lib.sim_christmas_key(1)
             elif name == "xmas_volume":
-                self.lib.sim_christmas_knock(4)
+                self.lib.sim_christmas_key(0)
             elif name == "hour":
                 self.lib.sim_announce_hour()
             elif name == "menu_fixture":

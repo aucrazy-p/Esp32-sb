@@ -25,7 +25,7 @@ public:
     void begin(i2c_master_bus_handle_t bus, gpio_num_t pa_pin);
 #endif
     void set_active(bool active);
-    void set_level(unsigned level);  // 1..5 -> 20%..100%
+    void set_level(unsigned level);  // 1..5 -> 12.5%..62.5%
     unsigned level() const { return level_.load(); }
     void set_paused(bool paused);
     bool toggle_pause();
@@ -38,7 +38,7 @@ private:
     std::atomic<bool> available_{};
     std::atomic<bool> active_{};
     std::atomic<bool> paused_{};
-    std::atomic<unsigned> level_{4};
+    std::atomic<unsigned> level_{2};
 };
 
 }  // namespace tt::holo

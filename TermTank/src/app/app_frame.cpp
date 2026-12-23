@@ -77,7 +77,7 @@ void AppFrame::poll_touch(TouchSample touch)
     if (mode_ == SceneMode::Christmas) {
         if (touch.pressed && !christmas_touch_latched_) {
             christmas_touch_latched_ = true;
-            christmas_knock(now_, touch.x, 1);
+            christmas_burst(touch.x);
         } else if (!touch.pressed) {
             christmas_touch_latched_ = false;
         }
@@ -252,35 +252,18 @@ void AppFrame::set_christmas_audio_enabled(bool enabled)
     holo::ChristmasAudio::instance().set_active(enabled && christmas_active());
 }
 
-holo::MusicAction AppFrame::christmas_knock(int64_t now_us, int column, int sign)
+holo::MusicAction AppFrame::christmas_key(bool tap, bool long_press, int64_t now_us)
 {
     if (mode_ != SceneMode::Christmas) {
         return holo::MusicAction::None;
     }
-    const auto action = holo::ChristmasMusic::instance().tap(now_us, column, sign);
-    switch (action) {
-    case holo::MusicAction::Burst:
-        Scene::snowfallBurst(column);
-        break;
-    case holo::MusicAction::Blizzard:
-        Scene::startBlizzard(sign);
-        break;
-    default:
-        break;
+    if (long_press) {
+        return holo::ChristmasMusic::instance().key_long(now_us);
     }
-    return action;
-}
-
-holo::MusicAction AppFrame::christmas_music_tick(int64_t now_us, float tilt)
-{
-    if (mode_ != SceneMode::Christmas) {
-        return holo::MusicAction::None;
+    if (tap) {
+        return holo::ChristmasMusic::instance().key_tap(now_us);
     }
-    const auto action = holo::ChristmasMusic::instance().tick(now_us, tilt);
-    if (action == holo::MusicAction::Blizzard) {
-        Scene::startBlizzard(1);
-    }
-    return action;
+    return holo::MusicAction::None;
 }
 
 // Both holo's rgb() and TermTank's TT_RGB565() emit standard RGB565 (R in the

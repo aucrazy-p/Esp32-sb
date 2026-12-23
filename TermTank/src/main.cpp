@@ -336,6 +336,15 @@ void run()
                              esp_err_to_name(result));
                 }
             }
+            if (actions.key_tap || actions.key_long) {
+                const auto action = app.christmas_key(actions.key_tap, actions.key_long, reading.at);
+                if (action == holo::MusicAction::LevelChanged && storage_ready) {
+                    if (const auto result = storage.save_music_volume(holo::ChristmasMusic::instance().level());
+                        result != ESP_OK) {
+                        ESP_LOGW(tag, "Saving music volume failed: %s", esp_err_to_name(result));
+                    }
+                }
+            }
             if (last && !ignore_touch) {
                 app.poll_touch(touch);
             }
@@ -358,7 +367,11 @@ void run()
                         }
                     }
                 } else if (app.christmas_active()) {
-                    app.christmas_knock(reading.at, 120, 1);
+                    if (actions.feed == Buttons::FeedAction::Knock) {
+                        app.christmas_blizzard(1);
+                    } else {
+                        app.christmas_burst(120);
+                    }
                 } else {
                     const auto viewport = aquarium_viewport(profile, width, height, settings);
                     if (actions.feed == Buttons::FeedAction::Knock) {
@@ -414,20 +427,10 @@ void run()
         if (app.christmas_active()) {
             app.set_christmas_audio_enabled(!buttons.screen_off());
             app.set_christmas_dt(elapsed);
-            const float tilt = board.read_tilt();
-            app.set_christmas_tilt(tilt);
-            // Knock the glass: 1-2 taps drop gifts/blizzard, 3 toggles music,
-            // 4 enters tilt-volume mode.
+            app.set_christmas_tilt(board.read_tilt());
+            // Knock the glass to summon a blizzard; music is controlled by KEY.
             if (board.read_prism_tap(!buttons.screen_off() && !menu.visible(), true)) {
-                app.christmas_knock(now, 120, 1);
-            }
-            const auto music_action = app.christmas_music_tick(now, tilt);
-            if ((music_action == holo::MusicAction::LevelChanged ||
-                 music_action == holo::MusicAction::ExitVolume) && storage_ready) {
-                if (const auto result = storage.save_music_volume(holo::ChristmasMusic::instance().level());
-                    result != ESP_OK) {
-                    ESP_LOGW(tag, "Saving music volume failed: %s", esp_err_to_name(result));
-                }
+                app.christmas_blizzard(1);
             }
         } else if (features.knock_feed &&
                    board.read_prism_tap(!buttons.screen_off() && !menu.visible(), settings.prism_enabled)) {

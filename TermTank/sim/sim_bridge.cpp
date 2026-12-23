@@ -1229,16 +1229,14 @@ void sim_toggle_scene()
 void sim_christmas_burst(int x)
 {
     auto& s = tt::sim();
-    s.app->christmas_knock(s.now_us, x, 1);
+    s.app->christmas_burst(x);
     s.render(0.f);
 }
 
-void sim_christmas_knock(int count)
+void sim_christmas_key(int tap)
 {
     auto& s = tt::sim();
-    for (int i = 0; i < count; ++i) {
-        s.app->christmas_knock(s.now_us + i * 200000, 120, 1);
-    }
+    s.app->christmas_key(tap != 0, tap == 0, s.now_us);
     s.render(0.f);
 }
 

@@ -14,6 +14,8 @@ public:
         FeedAction feed{};
         bool toggle_display{};
         bool power_off{};
+        bool key_tap{};    // Short press on dedicated KEY (GPIO4 on lcd_1.54)
+        bool key_long{};   // Long press on KEY (>= 1 s)
         bool ignore_touch{};
     };
 
@@ -24,6 +26,21 @@ public:
     {
         const bool feed_changed = feed_.poll(sample.feed, now);
         const bool power_changed = power_.poll(sample.power, now);
+        const bool key_changed = key_.poll(sample.key, now);
+        bool key_tap = false;
+        bool key_long = false;
+        if (!screen_off_ && !menu_open) {
+            if (key_.pressed && key_.raw && !key_consumed_ && now - key_.pressed_at >= kLongHoldUs) {
+                key_consumed_ = true;
+                key_long = true;
+            }
+            if (key_changed && !key_.pressed && !key_consumed_ && key_.held_for() < kLongHoldUs) {
+                key_tap = true;
+            }
+        }
+        if (!key_.pressed && !key_.raw) {
+            key_consumed_ = false;
+        }
         const bool power_released = power_changed && !power_.pressed && !power_consumed_;
         const bool power_click = power_released && power_.held_for() < kLongHoldUs;
         const bool power_off = power_released && !power_click && can_power_off_;
@@ -32,7 +49,7 @@ public:
         }
 
         const bool touch_active = !touch.cancelled && (touch.pressed || touch.release_position);
-        Actions actions{.ignore_touch = screen_off_ || consume_touch_};
+        Actions actions{.key_tap = key_tap, .key_long = key_long, .ignore_touch = screen_off_ || consume_touch_};
         if (!touch.pressed) {
             consume_touch_ = false;
         }
@@ -44,6 +61,7 @@ public:
         if (power_click || power_off) {
             consume_touch_ = touch.pressed;
             block_feed();
+            actions.key_tap = actions.key_long = false;
             actions.toggle_display = power_click;
             actions.power_off = power_off;
             actions.ignore_touch = true;
@@ -93,8 +111,10 @@ public:
     {
         feed_ = {};
         power_ = {};
+        key_ = {};
         feed_consumed_ = levels.feed;
         power_consumed_ = levels.power;
+        key_consumed_ = levels.key;
         consume_touch_ = touch.pressed || touch.cancelled;
         last_feed_tap_.reset();
     }
@@ -147,9 +167,11 @@ private:
 
     Key feed_{};
     Key power_{};
+    Key key_{};
     std::optional<int64_t> last_feed_tap_{};
     bool feed_consumed_{};
     bool power_consumed_{};
+    bool key_consumed_{};
     bool can_power_off_{};
     bool screen_off_{};
     bool consume_touch_{};

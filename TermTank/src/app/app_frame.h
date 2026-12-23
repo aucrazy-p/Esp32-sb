@@ -54,8 +54,7 @@ public:
     void set_scene(SceneMode mode);
     void christmas_burst(int center_x);
     void christmas_blizzard(int sign);
-    holo::MusicAction christmas_knock(int64_t now_us, int column, int sign);
-    holo::MusicAction christmas_music_tick(int64_t now_us, float tilt);
+    holo::MusicAction christmas_key(bool tap, bool long_press, int64_t now_us);
     void set_christmas_audio_enabled(bool enabled);
     void set_christmas_tilt(float tilt) { christmas_tilt_ = tilt; }
     void set_christmas_dt(float dt) { christmas_dt_ = dt < 0.10f ? (dt > 0.f ? dt : 0.f) : 0.10f; }

@@ -88,14 +88,14 @@ esp_err_t init_es8311()
 void audio_task(void*)
 {
     MusicStream song;
-    int gain = 960 * static_cast<int>(ChristmasAudio::instance().level());
+    int gain = 600 * static_cast<int>(ChristmasAudio::instance().level());
     unsigned tone = 0;
     int16_t frames[128 * 2];
 
     for (;;) {
         const auto& audio = ChristmasAudio::instance();
         const bool muted = audio.paused() || !audio.available();
-        const int goal = 960 * static_cast<int>(audio.level());
+        const int goal = 600 * static_cast<int>(audio.level());
         for (unsigned i = 0; i < 128; ++i) {
             int v;
             if (tone < 16800) {
