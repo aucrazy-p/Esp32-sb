@@ -107,7 +107,7 @@ constexpr float kFoodSnapRadius = 18.0f;
 constexpr float kBubbleIntervalMin = 0.36f;
 constexpr float kBubbleIntervalMax = 0.54f;
 constexpr float kBubbleLifeLimit = 34.0f;
-constexpr uint16_t kStarterSpecies = (1u << SPECIES_SILVERFISH) | (1u << SPECIES_NEON_TETRA);
+// Every species is available from the start; there is no unlock/points gate.
 constexpr uint16_t kAllSpecies = (1u << SPECIES_COUNT) - 1;
 constexpr uint32_t kMaximumCounter = std::numeric_limits<uint32_t>::max();
 
@@ -627,8 +627,8 @@ void Ecosystem::reset_default()
     constexpr float square_heights[]{0.55f, 0.44f, 0.58f, 0.30f, 0.22f, 0.27f, 0.25f, 0.46f, 0.36f};
     constexpr SpeciesId starter_fish[]{SPECIES_SILVERFISH, SPECIES_NEON_TETRA, SPECIES_SILVERFISH};
     constexpr Vec starter_positions[]{{0.29f, 0.30f}, {0.49f, 0.53f}, {0.71f, 0.40f}};
-    points_ = 20;
-    unlocked_mask_ = kStarterSpecies;
+    points_ = 0;
+    unlocked_mask_ = kAllSpecies;
     fish_count_ = 0;
     departing_count_ = 0;
     for (size_t i = 0; i < std::size(starter_fish); ++i) {
@@ -658,13 +658,12 @@ bool Ecosystem::restore(const EcosystemSave& saved)
     if (saved.fish_count > kMaxFish ||
         saved.weed_count > std::min<size_t>(weed_limit, profile_->scene.seaweed_clusters) ||
         saved.prism_weed_count > kMaxPrismWeeds ||
-        (saved.unlocked_mask & kStarterSpecies) != kStarterSpecies ||
         (saved.unlocked_mask & ~kAllSpecies) != 0) {
         return false;
     }
     for (size_t i = 0; i < saved.fish_count; ++i) {
         const auto& fish = saved.fish[i];
-        if (fish.species >= SPECIES_COUNT || (saved.unlocked_mask & (1u << fish.species)) == 0 ||
+        if (fish.species >= SPECIES_COUNT ||
             fish.personality >= TT_PERSONALITY_TAG_COUNT || !valid_genes(fish.genes)) {
             return false;
         }
@@ -678,8 +677,10 @@ bool Ecosystem::restore(const EcosystemSave& saved)
         return false;
     }
 
-    points_ = saved.points;
-    unlocked_mask_ = saved.unlocked_mask;
+    // Old saves may predate the all-species unlock; upgrade them in place
+    // instead of rejecting the whole aquarium snapshot.
+    points_ = 0;
+    unlocked_mask_ = kAllSpecies;
     running_seconds_ = saved.running_seconds;
     seconds_since_feed_ = saved.seconds_since_feed;
     local_day_ = saved.local_day;
@@ -1031,9 +1032,9 @@ void Ecosystem::announce_hour()
     }
 }
 
-void Ecosystem::add_points(uint32_t points)
+void Ecosystem::add_points(uint32_t)
 {
-    points_ = saturating_add(points_, points);
+    // Retained for ABI compatibility; points are no longer part of gameplay.
 }
 
 bool Ecosystem::unlocked(SpeciesId species) const
@@ -1043,17 +1044,8 @@ bool Ecosystem::unlocked(SpeciesId species) const
 
 bool Ecosystem::unlock(SpeciesId species)
 {
-    if (!valid_species(species) || unlocked(species)) {
-        return false;
-    }
-    const auto& definition = TT_SPECIES[species];
-    if (definition.is_hidden_egg || points_ < definition.unlock_cost) {
-        return false;
-    }
-    points_ -= definition.unlock_cost;
-    unlocked_mask_ |= 1u << species;
-    ++urgent_revision_;
-    return true;
+    // Already unlocked from the start; keep the entry point for compatibility.
+    return valid_species(species) && unlocked(species);
 }
 
 unsigned Ecosystem::fish_capacity_used() const
@@ -1085,10 +1077,9 @@ FishCapacity Ecosystem::fish_capacity_for(SpeciesId species) const
     return FishCapacity::Available;
 }
 
-unsigned Ecosystem::fish_stock_cost(SpeciesId species)
+unsigned Ecosystem::fish_stock_cost(SpeciesId)
 {
-    const auto& definition = TT_SPECIES[species];
-    return definition.is_hidden_egg ? definition.unlock_cost : 0;
+    return 0;
 }
 
 FishStock Ecosystem::fish_stock(SpeciesId species) const
@@ -1099,8 +1090,7 @@ FishStock Ecosystem::fish_stock(SpeciesId species) const
     switch (fish_capacity_for(species)) {
     case FishCapacity::CountLimit: return FishStock::CountLimit;
     case FishCapacity::VolumeLimit: return FishStock::VolumeLimit;
-    case FishCapacity::Available:
-        return points_ < fish_stock_cost(species) ? FishStock::InsufficientPoints : FishStock::Available;
+    case FishCapacity::Available: return FishStock::Available;
     }
     return FishStock::Locked;
 }
@@ -1109,7 +1099,6 @@ FishStock Ecosystem::stock_fish(SpeciesId species)
 {
     const auto result = fish_stock(species);
     if (result == FishStock::Available) {
-        points_ -= fish_stock_cost(species);
         spawn_fish(species, true);
         ++urgent_revision_;
     }

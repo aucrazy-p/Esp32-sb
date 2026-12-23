@@ -646,7 +646,7 @@ function showStatus(state) {
   $('night-status').textContent = state.brightness_pct == null ? time : `${time} · ${tr('当前亮度', 'Brightness')} ${state.brightness_pct}%`;
   $('heap').textContent = state.simulated ? '—' : `${state.heap_free} B`;
   $('psram').textContent = state.simulated ? '—' : `${state.psram_free} B`;
-  $('points').textContent = `✦ ${state.points}`;
+  $('points').textContent = tr('全物种开放', 'All species');
   $('capacity').textContent = `${tr('缸容', 'Capacity')} ${state.capacity_used / 2} / ${state.capacity_halves / 2}`;
   $('ssid').textContent = state.ssid || '';
   $('network-row').hidden = !state.ssid;

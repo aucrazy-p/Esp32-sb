@@ -10,14 +10,14 @@
 |---|---|
 | `flash.bat` | 一键烧录脚本，双击运行（推荐） |
 | `espflash.exe` | 便携单文件烧录器（Rust `espflash` v4.7.0，Windows x64，约 17 MB，无需安装） |
-| `termtank_v1.1.0_lcd_1.54_merged.bin` | 合并固件镜像（2,469,552 字节，烧到 `0x0`） |
+| `termtank_v1.1.0_lcd_1.54_merged.bin` | 合并固件镜像（2,469,024 字节，烧到 `0x0`） |
 | `flash_download_tool\flash_download_tool_3.9.11.exe` | 乐鑫官方 GUI 烧录工具 v3.9.11（约 26 MB，免安装），与 `flash.bat` 二选一即可 |
 
 校验值（可选，用 `certutil -hashfile 文件名 SHA256` 核对）：
 
 ```
 termtank_v1.1.0_lcd_1.54_merged.bin
-SHA-256: c6e8acd0971398bb892bb75ba58ed6c65f0d4f605b6885092bbbbf5c7751bbd3
+SHA-256: 3025877ac3c18b3c60355419e6494c1f467d2e7ea5e276fbd073842e5b1d15f7
 
 espflash.exe
 SHA-256: 9fc8f3ace81e3180d2ba0b72c31a81e3f47ac580e3c9667954b58016d7a3fd87

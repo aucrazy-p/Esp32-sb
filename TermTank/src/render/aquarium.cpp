@@ -618,7 +618,7 @@ void hud(Canvas& canvas, const BoardProfile& profile, int w, int h, const Ecosys
     char capacity[16];
     ecosystem.format_fish_capacity(capacity, sizeof(capacity));
     char counts[44];
-    std::snprintf(counts, sizeof(counts), "o %lu · %s", static_cast<unsigned long>(ecosystem.points()), capacity);
+    std::snprintf(counts, sizeof(counts), "%s", capacity);
     const auto face = FontFace::SceneSmall;
     const auto size = Canvas::measure(counts, face);
     const int capsule_height = size.y + 8;

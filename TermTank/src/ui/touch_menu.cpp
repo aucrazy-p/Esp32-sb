@@ -348,36 +348,22 @@ struct TouchMenu::View {
         constexpr int icon_space = 30;
         const int gap = box.round ? 12 : 18;
         char stats[48]{};
-        bool stacked = false;
         if (capacity) {
-            const auto points = static_cast<unsigned long>(ecosystem.points());
             const auto fits = [&] {
                 return Canvas::measure(stats, label.font).x + gap + icon_space +
                        Canvas::measure(text, label.font).x <= area.w;
             };
-            std::snprintf(stats, sizeof(stats), box.round ? "◆ %lu %s" : "◆ %lu · %s", points, capacity);
-            if (!fits()) {
-                std::snprintf(stats, sizeof(stats), "◆%lu %s", points, capacity);
-            }
+            std::snprintf(stats, sizeof(stats), "%s", capacity);
             // The round display has room for a single line inside the sonar ring.
-            if (!fits()) {
-                if (box.round) {
-                    label.font = FontFace::UiCompact;
-                } else {
-                    std::snprintf(stats, sizeof(stats), "◆ %lu", points);
-                    stacked = true;
-                }
+            if (!fits() && box.round) {
+                label.font = FontFace::UiCompact;
             }
         }
         const int width = Canvas::measure(text, label.font).x;
         const int stats_width = Canvas::measure(stats, label.font).x;
         const int stats_space = capacity ? stats_width + gap : 0;
         const int left = center_x(area) - (stats_space + icon_space + width) / 2;
-        if (stacked) {
-            const int half = area.h / 2;
-            label.label({left, area.y + 2, stats_width, half}, stats, gold());
-            label.label({left, area.y + half - 2, stats_width, half}, capacity, gold());
-        } else if (capacity) {
+        if (capacity) {
             label.label_left({left, area.y, stats_width, area.h}, stats, gold());
         }
         const int x = left + stats_space;
@@ -438,8 +424,7 @@ struct TouchMenu::View {
         char capacity[16];
         char telemetry[48];
         ecosystem.format_fish_capacity(capacity, sizeof(capacity));
-        std::snprintf(telemetry, sizeof(telemetry), box.wide ? tr("◆ %lu · 缸容 %s", "◆ %lu · Tank %s") : "◆ %lu · %s",
-                      static_cast<unsigned long>(ecosystem.points()), capacity);
+        std::snprintf(telemetry, sizeof(telemetry), box.wide ? tr("缸容 %s", "Tank %s") : "%s", capacity);
         if (box.round) {
             if (menu.tab_ == Tab::Biology && !sub) {
                 std::array<ArcState, SPECIES_COUNT> arcs{};
@@ -627,28 +612,15 @@ struct TouchMenu::View {
             return;
         }
         char value[64];
-        if (!unlocked) {
-            const bool afford = ecosystem.points() >= species.unlock_cost;
-            if (afford && !box.wide && !box.round) {
-                std::snprintf(value, sizeof(value), tr("解锁 %s · %u ◆", "Unlock %s · %u ◆"), tr(species.name_cn, species.name_en), species.unlock_cost);
-            } else if (afford) {
-                std::snprintf(value, sizeof(value), tr("解锁 · %u ◆", "Unlock · %u ◆"), species.unlock_cost);
-            } else {
-                std::snprintf(value, sizeof(value), tr("还差 %lu ◆", "Need %lu more ◆"),
-                              static_cast<unsigned long>(species.unlock_cost - ecosystem.points()));
-            }
-            button(whole, value, Action::Unlock, species.id, 0, afford, !afford);
-            return;
-        }
         const auto release = box.at(layout.release);
         const auto plus = box.at(layout.add);
         const auto count_area = box.at(layout.count);
         const auto capacity = ecosystem.fish_capacity_for(species.id);
         const bool full = capacity == FishCapacity::CountLimit;
-        const unsigned cost = species.is_hidden_egg ? species.unlock_cost : 0;
+        const unsigned cost = Ecosystem::fish_stock_cost(species.id);
         release_button(release, species.id, count);
         button(plus, "+", Action::AddFish, species.id, 0, false,
-               capacity != FishCapacity::Available || ecosystem.points() < cost, 0, true);
+               capacity != FishCapacity::Available, 0, true);
         if (!box.wide) {
             panel(count_area);
         }
@@ -699,14 +671,11 @@ struct TouchMenu::View {
             filmstrip();
         } else {
             if (!box.round) {
-                char points[24];
                 char capacity[16];
                 char readout[24];
-                std::snprintf(points, sizeof(points), "◆ %lu", static_cast<unsigned long>(ecosystem.points()));
                 ecosystem.format_fish_capacity(capacity, sizeof(capacity));
                 std::snprintf(readout, sizeof(readout), tr("缸容 %s", "Tank %s"), capacity);
                 const bool full = ecosystem.fish_capacity_for(SPECIES_SILVERFISH) != FishCapacity::Available;
-                paint.label_left(box.at(layout.points), points, gold());
                 paint.label_right(box.at(layout.capacity), readout, full ? gold() : paint.theme.hud_text);
                 paint.box(box.at(layout.card), count != 0, false, 10);
                 paint.reticle_corners(box.at(layout.reticle), 10, mix565(paint.theme.hud_muted, accent(), 160));
@@ -1369,9 +1338,9 @@ struct TouchMenu::View {
         char capacity[16];
         ecosystem.format_fish_capacity(capacity, sizeof(capacity));
         char label[48];
-        std::snprintf(label, sizeof(label), "◆ %lu", static_cast<unsigned long>(ecosystem.points()));
+        std::snprintf(label, sizeof(label), "%s", tr("物种开放", "All species"));
         if (Canvas::measure(label, paint.font).x > header.w) {
-            std::snprintf(label, sizeof(label), "%lu", static_cast<unsigned long>(ecosystem.points()));
+            std::snprintf(label, sizeof(label), "%s", tr("已开放", "Unlocked"));
         }
         paint.label({header.x, header.y + 6, header.w, 22}, label, gold());
         std::snprintf(label, sizeof(label), tr("缸容 %s", "Tank %s"), capacity);
@@ -1427,17 +1396,6 @@ struct TouchMenu::View {
             painter.button(shape.area, tr("自动解锁", "Unlocks as you play"), false, true, shape.radius);
             return;
         }
-        if (!unlocked) {
-            const bool afford = ecosystem.points() >= species.unlock_cost;
-            if (afford) {
-                std::snprintf(label, sizeof(label), tr("解锁 · %u ◆", "Unlock · %u ◆"), static_cast<unsigned>(species.unlock_cost));
-            } else {
-                std::snprintf(label, sizeof(label), tr("还差 %lu ◆", "Need %lu more ◆"),
-                              static_cast<unsigned long>(species.unlock_cost - ecosystem.points()));
-            }
-            button(stock_area, label, Action::Unlock, species.id, 0, afford, !afford);
-            return;
-        }
         button(box.at(layout::compact_menu::release), confirm ? tr("确认放生", "Confirm") : tr("− 放生", "Release"), Action::RemoveFish,
                species.id, 0, confirm, !fish);
         const auto amount = box.at(layout::compact_menu::count);
@@ -1445,20 +1403,12 @@ struct TouchMenu::View {
         paint.label({amount.x, amount.y + 8, amount.w, 24}, label, accent());
         paint.label({amount.x, amount.y + 33, amount.w, 22}, tr("缸内数", "In tank"), muted());
         const auto status = ecosystem.fish_stock(species.id);
-        const unsigned cost = Ecosystem::fish_stock_cost(species.id);
         const char* action = tr("+ 投放", "+ Add");
         if (status == FishStock::CountLimit) {
             std::snprintf(label, sizeof(label), tr("已满%u条", "Full (%u)"), static_cast<unsigned>(board().scene.max_fish_cap));
             action = label;
         } else if (status == FishStock::VolumeLimit) {
             action = tr("空间不足", "No room");
-        } else if (cost) {
-            if (status == FishStock::InsufficientPoints) {
-                std::snprintf(label, sizeof(label), tr("差 %u ◆", "Need %u ◆"), cost - static_cast<unsigned>(ecosystem.points()));
-            } else {
-                std::snprintf(label, sizeof(label), "+ %u ◆", cost);
-            }
-            action = label;
         }
         button(box.at(stock), action, Action::AddFish, species.id, 0, false, status != FishStock::Available);
     }

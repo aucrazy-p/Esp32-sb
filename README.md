@@ -62,6 +62,7 @@ python sim/run.py --port 18766 --rebuild
 - 圣诞树直接复用 TermTank 的 RGB565 `Canvas` 帧缓冲（双方都是标准 RGB565，无需交换 R/B，保留 `TT_HOLO_SWAP_RB` 开关）。
 - 关键改动文件：`src/app/app_frame.{h,cpp}`（`SceneMode`、`draw_christmas()`、`set_scene()/toggle_scene()`、`christmas_key()`）、`src/render/holo/Scene.cpp`（在原 `ride()` 上增加追礼物 PD 控制与回中，棱镜罩下按 BOOT 撒礼物即自动冲刺接礼物）、`src/main.cpp`（按键/触控/倾斜/敲玻璃分发，BOOT 轮流左/中/右撒礼物）、`src/ui/buttons.h`（BOOT 长按 1s → `TogglePrism` 在 `main.cpp` 按棱镜状态解释为切场景/退棱镜；KEY 短按/长按 → `key_tap`/`key_long`）、`src/bsp/button_sampler.h` + `src/bsp/board_hal.h`（`ButtonSample::key` 5ms 防抖采样）、`boards/waveshare/lcd_1.54/board.cpp`（KEY=GPIO4 初始化与读取）、`src/sys/storage_nvs.*`（模式与音量持久化，音量键 `music_volume_v3`，默认 1/5 档）、`sim/sim_bridge.cpp`（新增 `read_tilt()`）。
 - 音乐实现：`render/holo/ChristmasAudio.{h,cpp}`（ES8311 寄存器初始化 + ESP-IDF v6 I2S TX 48kHz/16bit + FreeRTOS 播放任务，仅 `TT_BOARD=lcd_1.54` 时启用 `TT_HOLO_AUDIO`；引脚 MCLK=8 / BCLK=9 / LRCK=10 / DOUT=12 / PA_CTRL=7 / I2C=41,42 地址 0x18；5 档数字增益 5%/15%/30%/50%/70%，默认 1 档（5%））、`render/holo/MusicStream.h`（IMA ADPCM 解码并插值到 48kHz）、`render/holo/Track.bin`（647,168 字节曲目，由 `target_add_binary_data` 嵌入）、`render/holo/ChristmasMusic.{h,cpp}`（KEY 短按暂停、长按循环调音量、RGB565 徽章）。其他板型与模拟器自动退化为无音频实现。
+- 鱼缸 12 种生物默认全部开放：去掉了原上游的解锁/◆ 积分门槛，投放仅受缸容与数量上限约束；`src/core/ecosystem.cpp` 中 `kAllSpecies`、`fish_stock_cost()` 恒 0，`restore()` 会把旧存档的 `unlocked_mask` 自动升级为全解锁而不丢失已有鱼/水草，HUD 与菜单不再显示积分。
 - 长按阈值为 `src/ui/buttons.h` 的 `kLongHoldUs = 1'000'000`；想改手感（比如改双击 BOOT 切换）改这里和 `main.cpp` 的分发即可。
 
 ## 历史
