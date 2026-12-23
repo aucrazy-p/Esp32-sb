@@ -14,7 +14,7 @@ constexpr uint16_t previous_save_version = 5;
 constexpr char console_tokens_key[] = "console_tokens";
 constexpr char console_enabled_key[] = "console_enabled";
 constexpr char scene_mode_key[] = "scene_mode";
-constexpr char music_volume_key[] = "music_volume_v2";
+constexpr char music_volume_key[] = "music_volume_v3";
 constexpr char save_key[] = "aquarium_v6";
 constexpr char previous_save_key[] = "aquarium_v5";
 constexpr char legacy_save_key[] = "aquarium";
@@ -366,7 +366,7 @@ uint8_t Storage::load_music_volume() const
     size_t size = sizeof(level);
     if (nvs_get_blob(handle_, music_volume_key, &level, &size) != ESP_OK || size != sizeof(level) ||
         level < 1 || level > 5) {
-        return 2;
+        return 1;
     }
     return level;
 }

@@ -160,6 +160,10 @@ uint32_t localLandings=0;
 float bank[W], nextBank[W], restingBank[W];
 float sled = 120, velocity = 0;
 int direction = 1;
+// When the board is mounted under a prism cover (no tilt, no touch), each gift
+// burst sends Santa chasing the falling gift, then gently returns to center.
+int autoGiftSlot = -1;
+float autoGoalX = 120, autoHoldUntil = 0, autoReturnUntil = 0;
 struct Spray {
   float x, y, vx, vy, life;
 };
@@ -413,7 +417,23 @@ void snow(float dt, float tilt) {
 }
 void ride(float dt, float tilt) {
   const float oldSled=sled;
-  const float sledTilt = clamp(tilt * 3.2f, -1.f, 1.f);
+  float sledTilt = clamp(tilt * 3.2f, -1.f, 1.f);
+  if (autoGiftSlot >= 0) {
+    const Gift &gift = gifts[autoGiftSlot];
+    if (gift.age > 0) {
+      autoGoalX = clamp(gift.x, 24.f, 216.f);
+      autoHoldUntil = timeS + .6f;
+    } else if (timeS >= autoHoldUntil) {
+      autoGiftSlot = -1;
+      autoReturnUntil = timeS + 2.5f;
+    }
+    if (autoGiftSlot >= 0)
+      sledTilt = clamp((autoGoalX - sled) * .075f - velocity * .028f, -1.f, 1.f);
+  }
+  if (autoGiftSlot < 0 && fabsf(tilt) < .05f && timeS < autoReturnUntil) {
+    sledTilt = clamp((120.f - sled) * .045f - velocity * .032f, -1.f, 1.f);
+    if (fabsf(120.f - sled) < 2.f && fabsf(velocity) < 3.f) autoReturnUntil = 0;
+  }
   velocity = (velocity + sledTilt * 160 * dt) * expf(-1.55f * dt);
   sled += velocity * dt;
   if (sled < 24 || sled > 216) {
@@ -477,6 +497,11 @@ int snowfallBurst(int centerX) {
   gift.owed=BurstSize-added;
   waitingShowers+=gift.owed;
   nextShower=index;
+  // Send Santa after this burst's gift; no tilt or touch needed.
+  autoGiftSlot=index;
+  autoGoalX=clamp(gift.x,24.f,216.f);
+  autoHoldUntil=timeS+.6f;
+  autoReturnUntil=0;
   if(added<BurstSize) {
     for(int i=0;i<BaseSnow;++i){
       Flake &f=flakes[i];

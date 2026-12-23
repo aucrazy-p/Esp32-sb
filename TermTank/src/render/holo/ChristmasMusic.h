@@ -41,7 +41,7 @@ public:
 private:
     ChristmasMusic() = default;
 
-    unsigned level_{2};
+    unsigned level_{1};
     bool audio_available_{};
     bool paused_{};
     int64_t status_badge_until_{};

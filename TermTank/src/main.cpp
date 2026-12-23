@@ -370,7 +370,11 @@ void run()
                     if (actions.feed == Buttons::FeedAction::Knock) {
                         app.christmas_blizzard(1);
                     } else {
-                        app.christmas_burst(120);
+                        // Rotate the drop lane so Santa dashes across the tree
+                        // even when the board is mounted under a prism cover.
+                        static constexpr int burst_lanes[] = {54, 120, 186};
+                        static unsigned burst_index = 0;
+                        app.christmas_burst(burst_lanes[burst_index++ % 3]);
                     }
                 } else {
                     const auto viewport = aquarium_viewport(profile, width, height, settings);

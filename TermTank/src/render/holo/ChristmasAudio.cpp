@@ -85,17 +85,26 @@ esp_err_t init_es8311()
     return ESP_OK;
 }
 
+// Five volume steps: 5%, 15%, 30%, 50%, 70% of full digital amplitude.
+// Level 1 (default) is deliberately quiet for prism-covered desk display.
+constexpr int volume_gain[6] = {0, 240, 720, 1440, 2400, 3360};
+
+int gain_for(unsigned level)
+{
+    return volume_gain[level >= 1 && level <= 5 ? level : 1];
+}
+
 void audio_task(void*)
 {
     MusicStream song;
-    int gain = 600 * static_cast<int>(ChristmasAudio::instance().level());
+    int gain = gain_for(ChristmasAudio::instance().level());
     unsigned tone = 0;
     int16_t frames[128 * 2];
 
     for (;;) {
         const auto& audio = ChristmasAudio::instance();
         const bool muted = audio.paused() || !audio.available();
-        const int goal = 600 * static_cast<int>(audio.level());
+        const int goal = gain_for(audio.level());
         for (unsigned i = 0; i < 128; ++i) {
             int v;
             if (tone < 16800) {
